@@ -61,6 +61,8 @@ bluelobster-cli instances info vm-abc123
 bluelobster-cli instances available
 bluelobster-cli instances stats vm-abc123
 bluelobster-cli instances backups list vm-abc123
+bluelobster-cli backups list
+bluelobster-cli backups storage
 bluelobster-cli instances firewall get vm-abc123
 bluelobster-cli instances ips list vm-abc123
 ```
@@ -130,5 +132,3 @@ These Blue Lobster endpoints are intentionally not implemented because the OpenA
 - `POST /api/v1/instances/{instance_id}/restore`
 - `PUT/DELETE /api/v1/instances/{instance_id}/team`
 - `GET /api/v1/teams/{team_id}/instances`
-- `GET /api/v1/backups`
-- `GET /api/v1/backups/storage`

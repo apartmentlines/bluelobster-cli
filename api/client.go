@@ -591,6 +591,14 @@ func (client *Client) ListBackups(ctx context.Context) (AccountBackupListRespons
 	return response, nil
 }
 
+func (client *Client) GetBackupStorageUsage(ctx context.Context) (BackupStorageUsage, error) {
+	var response BackupStorageUsage
+	if err := client.request(ctx, http.MethodGet, "backups/storage", nil, nil, &response); err != nil {
+		return BackupStorageUsage{}, err
+	}
+	return response, nil
+}
+
 func (client *Client) RestoreBackup(ctx context.Context, volid string, targetVMUUID string, newName string, addRestorePrefix bool, backupSourceName string) (map[string]interface{}, error) {
 	query := map[string]string{
 		"volid":          volid,

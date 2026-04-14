@@ -22,6 +22,11 @@ var (
 		Short: "List backups across the account",
 		RunE:  listBackups,
 	}
+	backupsStorageCmd = &cobra.Command{
+		Use:   "storage",
+		Short: "Show backup storage usage and billing",
+		RunE:  getBackupStorageUsage,
+	}
 	backupsDeleteCmd = &cobra.Command{
 		Use:   "delete",
 		Short: "Delete a backup",
@@ -60,7 +65,7 @@ func init() {
 	_ = backupsNotesSetCmd.MarkFlagRequired("volid")
 	_ = backupsNotesSetCmd.MarkFlagRequired("notes")
 
-	backupsCmd.AddCommand(backupsListCmd, backupsDeleteCmd, backupsRestoreCmd, backupsNotesSetCmd)
+	backupsCmd.AddCommand(backupsListCmd, backupsStorageCmd, backupsDeleteCmd, backupsRestoreCmd, backupsNotesSetCmd)
 	rootCmd.AddCommand(backupsCmd)
 }
 
@@ -86,6 +91,39 @@ func listBackups(cmd *cobra.Command, args []string) error {
 		})
 	}
 	t.Render()
+	return nil
+}
+
+func getBackupStorageUsage(cmd *cobra.Command, args []string) error {
+	response, err := client.GetBackupStorageUsage(cmd.Context())
+	if err != nil {
+		return err
+	}
+	if handled, err := maybePrintJSON(response); handled || err != nil {
+		return err
+	}
+
+	freeTierBytes := firstNonZero(response.FreeTierBytes, response.FreeBytes)
+	totalFormatted := firstNonEmpty(response.TotalFormatted, response.TotalHuman, formatBytes(response.TotalBytes))
+	freeTierFormatted := firstNonEmpty(response.FreeTierFormatted, response.FreeHuman, formatBytes(freeTierBytes))
+	billableFormatted := firstNonEmpty(response.BillableFormatted, response.BillableHuman, formatBytes(response.BillableBytes))
+	monthlyCostFormatted := response.MonthlyCostFormatted
+	if monthlyCostFormatted == "" {
+		monthlyCostFormatted = fmt.Sprintf("$%.2f/mo", float64(response.MonthlyCostCents)/100)
+	}
+	usagePercent := response.UsagePercent
+	if usagePercent == 0 && freeTierBytes > 0 {
+		usagePercent = float64(response.TotalBytes) / float64(freeTierBytes) * 100
+	}
+
+	printKeyValueTable([]table.Row{
+		{"Total Storage", totalFormatted},
+		{"Free Tier", freeTierFormatted},
+		{"Billable Storage", billableFormatted},
+		{"Usage %", fmt.Sprintf("%.1f", usagePercent)},
+		{"Backup Count", response.BackupCount},
+		{"Monthly Cost", monthlyCostFormatted},
+	})
 	return nil
 }
 

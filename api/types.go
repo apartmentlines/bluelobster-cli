@@ -395,6 +395,27 @@ type AccountBackupListResponse struct {
 	Total   int          `json:"total"`
 }
 
+type BackupStorageUsage struct {
+	TotalBytes           int64   `json:"total_bytes"`
+	TotalGB              float64 `json:"total_gb"`
+	TotalFormatted       string  `json:"total_formatted"`
+	TotalHuman           string  `json:"total_human,omitempty"`
+	FreeTierBytes        int64   `json:"free_tier_bytes"`
+	FreeTierGB           float64 `json:"free_tier_gb"`
+	FreeTierFormatted    string  `json:"free_tier_formatted,omitempty"`
+	FreeBytes            int64   `json:"free_bytes,omitempty"`
+	FreeHuman            string  `json:"free_human,omitempty"`
+	BillableBytes        int64   `json:"billable_bytes"`
+	BillableGB           float64 `json:"billable_gb"`
+	BillableFormatted    string  `json:"billable_formatted,omitempty"`
+	BillableHuman        string  `json:"billable_human,omitempty"`
+	BackupCount          int     `json:"backup_count"`
+	MonthlyCostCents     int     `json:"monthly_cost_cents"`
+	MonthlyCostFormatted string  `json:"monthly_cost_formatted"`
+	IsFree               bool    `json:"is_free"`
+	UsagePercent         float64 `json:"usage_percent"`
+}
+
 type BackupItem struct {
 	VolID        string `json:"volid"`
 	InstanceID   string `json:"instance_id,omitempty"`
