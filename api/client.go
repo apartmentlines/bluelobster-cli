@@ -377,14 +377,6 @@ func (client *Client) LaunchInstance(ctx context.Context, request LaunchInstance
 	return &response, nil
 }
 
-func (client *Client) LaunchCustomInstance(ctx context.Context, request CreateVMRequest) (*LaunchResponse, error) {
-	var response LaunchResponse
-	if err := client.request(ctx, http.MethodPost, "instances/launch-custom", nil, request, &response); err != nil {
-		return nil, err
-	}
-	return &response, nil
-}
-
 func (client *Client) DeleteInstance(ctx context.Context, instanceID string) (*ActionResponse, error) {
 	var response ActionResponse
 	if err := client.request(ctx, http.MethodDelete, fmt.Sprintf("instances/%s", instanceID), nil, nil, &response); err != nil {

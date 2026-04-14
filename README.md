@@ -89,24 +89,6 @@ bluelobster-cli instances launch \
   --wait
 ```
 
-Custom launch:
-
-```sh
-bluelobster-cli instances launch-custom \
-  --name custom-gpu-box \
-  --instanceType v1_gpu_1x_a5000 \
-  --host phl-gpu-01 \
-  --cores 8 \
-  --memory 32 \
-  --diskSize 250 \
-  --gpuCount 1 \
-  --gpuType A4000 \
-  --username ubuntu \
-  --sshKeyFile ~/.ssh/id_ed25519.pub \
-  --templateName UBUNTU-22-04-NV \
-  --wait
-```
-
 ## Modify or Access an Instance
 
 Query logs and console access:

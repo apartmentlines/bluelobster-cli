@@ -28,7 +28,6 @@ var (
 	instancesAvailableCmd     = &cobra.Command{Use: "available", Short: "List available instance types", RunE: listAvailableInstances}
 	instancesTemplatesCmd     = &cobra.Command{Use: "templates", Short: "List available VM templates", RunE: listTemplates}
 	instancesLaunchCmd        = &cobra.Command{Use: "launch", Short: "Launch a standard instance", RunE: launchInstance}
-	instancesLaunchCustomCmd  = &cobra.Command{Use: "launch-custom", Short: "Launch a custom instance", RunE: launchCustomInstance}
 	instancesDeleteCmd        = &cobra.Command{Use: "delete instance_id", Short: "Delete an instance", Args: cobra.ExactArgs(1), RunE: deleteInstance}
 	instancesRenameCmd        = &cobra.Command{Use: "rename instance_id", Short: "Rename an instance", Args: cobra.ExactArgs(1), RunE: renameInstance}
 	instancesRebootCmd        = &cobra.Command{Use: "reboot instance_id", Short: "Reboot an instance", Args: cobra.ExactArgs(1), RunE: rebootInstance}
@@ -67,7 +66,6 @@ var (
 
 func init() {
 	addWaitFlags(instancesLaunchCmd.Flags())
-	addWaitFlags(instancesLaunchCustomCmd.Flags())
 	addWaitFlags(instancesDeleteCmd.Flags())
 	addWaitFlags(instancesShutdownCmd.Flags())
 	addWaitFlags(instancesForceShutdownCmd.Flags())
@@ -89,31 +87,6 @@ func init() {
 	_ = instancesLaunchCmd.MarkFlagRequired("region")
 	_ = instancesLaunchCmd.MarkFlagRequired("instanceType")
 	_ = instancesLaunchCmd.MarkFlagRequired("username")
-
-	instancesLaunchCustomCmd.Flags().String("name", "", "VM hostname")
-	instancesLaunchCustomCmd.Flags().String("instanceType", "", "Instance type")
-	instancesLaunchCustomCmd.Flags().String("host", "", "Host identifier")
-	instancesLaunchCustomCmd.Flags().Int("cores", 0, "Number of CPU cores")
-	instancesLaunchCustomCmd.Flags().Int("memory", 0, "Memory in GB")
-	instancesLaunchCustomCmd.Flags().Int("diskSize", 0, "Disk size in GB")
-	instancesLaunchCustomCmd.Flags().Int("gpuCount", 0, "Number of GPUs")
-	instancesLaunchCustomCmd.Flags().String("gpuType", "", "GPU type/model identifier")
-	instancesLaunchCustomCmd.Flags().String("username", "", "Username for the instance")
-	instancesLaunchCustomCmd.Flags().String("templateName", "", "Template name")
-	instancesLaunchCustomCmd.Flags().String("isoURL", "", "URL to an ISO image")
-	instancesLaunchCustomCmd.Flags().String("sshKey", "", "SSH public key content")
-	instancesLaunchCustomCmd.Flags().String("sshKeyFile", "", "Path to an SSH public key file")
-	instancesLaunchCustomCmd.Flags().String("password", "", "Password for the instance")
-	instancesLaunchCustomCmd.Flags().StringArray("metadata", nil, "Metadata in key=value form")
-	_ = instancesLaunchCustomCmd.MarkFlagRequired("name")
-	_ = instancesLaunchCustomCmd.MarkFlagRequired("gpuCount")
-	_ = instancesLaunchCustomCmd.MarkFlagRequired("instanceType")
-	_ = instancesLaunchCustomCmd.MarkFlagRequired("host")
-	_ = instancesLaunchCustomCmd.MarkFlagRequired("cores")
-	_ = instancesLaunchCustomCmd.MarkFlagRequired("memory")
-	_ = instancesLaunchCustomCmd.MarkFlagRequired("diskSize")
-	_ = instancesLaunchCustomCmd.MarkFlagRequired("gpuType")
-	_ = instancesLaunchCustomCmd.MarkFlagRequired("username")
 
 	instancesBackupsRestoreCmd.Flags().String("backupVolid", "", "Backup volume ID to restore from")
 	_ = instancesBackupsRestoreCmd.MarkFlagRequired("backupVolid")
@@ -161,7 +134,6 @@ func init() {
 		instancesAvailableCmd,
 		instancesTemplatesCmd,
 		instancesLaunchCmd,
-		instancesLaunchCustomCmd,
 		instancesDeleteCmd,
 		instancesRenameCmd,
 		instancesRebootCmd,
@@ -347,59 +319,6 @@ func launchInstance(cmd *cobra.Command, args []string) error {
 	}
 
 	response, err := client.LaunchInstance(cmd.Context(), request)
-	if err != nil {
-		return err
-	}
-	return renderLaunchResponse(cmd, response)
-}
-
-func launchCustomInstance(cmd *cobra.Command, args []string) error {
-	flags := cmd.Flags()
-	metadata, err := parseMetadataFlags(flags)
-	if err != nil {
-		return err
-	}
-	sshKey, err := resolveSSHKey(flags)
-	if err != nil {
-		return err
-	}
-	templateName, _ := flags.GetString("templateName")
-	isoURL, _ := flags.GetString("isoURL")
-	if templateName == "" && isoURL == "" {
-		return errors.New("one of --templateName or --isoURL is required")
-	}
-	if templateName != "" && isoURL != "" {
-		return errors.New("--templateName and --isoURL are mutually exclusive")
-	}
-
-	gpuType, _ := flags.GetString("gpuType")
-	gpuCount, _ := flags.GetInt("gpuCount")
-	if gpuCount < 0 {
-		return errors.New("gpuCount cannot be negative")
-	}
-	if strings.TrimSpace(gpuType) == "" {
-		return errors.New("gpuType is required")
-	}
-
-	request := api.CreateVMRequest{}
-	request.Name, _ = flags.GetString("name")
-	request.InstanceType, _ = flags.GetString("instanceType")
-	request.Host, _ = flags.GetString("host")
-	request.Cores, _ = flags.GetInt("cores")
-	request.Memory, _ = flags.GetInt("memory")
-	request.DiskSize, _ = flags.GetInt("diskSize")
-	request.GPUCount = gpuCount
-	request.GPUType = gpuType
-	request.Username, _ = flags.GetString("username")
-	request.Password, _ = flags.GetString("password")
-	request.TemplateName = templateName
-	request.ISOURL = isoURL
-	request.SSHKey = sshKey
-	if len(metadata) > 0 {
-		request.Metadata = metadata
-	}
-
-	response, err := client.LaunchCustomInstance(cmd.Context(), request)
 	if err != nil {
 		return err
 	}

@@ -169,24 +169,6 @@ type LaunchInstanceRequest struct {
 	ISOURL       string            `json:"iso_url,omitempty"`
 }
 
-type CreateVMRequest struct {
-	Name              string            `json:"name"`
-	InstanceType      string            `json:"instance_type"`
-	PriceCentsPerHour *int              `json:"price_cents_per_hour,omitempty"`
-	Host              string            `json:"host"`
-	Metadata          map[string]string `json:"metadata,omitempty"`
-	Cores             int               `json:"cores"`
-	Memory            int               `json:"memory"`
-	DiskSize          int               `json:"disk_size"`
-	TemplateName      string            `json:"template_name,omitempty"`
-	ISOURL            string            `json:"iso_url,omitempty"`
-	GPUCount          int               `json:"gpu_count"`
-	GPUType           string            `json:"gpu_type,omitempty"`
-	Username          string            `json:"username"`
-	Password          string            `json:"password,omitempty"`
-	SSHKey            string            `json:"ssh_key,omitempty"`
-}
-
 type LaunchResponseEnvelope struct {
 	Data LaunchResponse `json:"data"`
 }
