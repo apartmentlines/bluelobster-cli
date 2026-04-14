@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -28,6 +29,7 @@ var (
 	instancesLaunchCmd        = &cobra.Command{Use: "launch", Short: "Launch a standard instance", RunE: launchInstance}
 	instancesLaunchCustomCmd  = &cobra.Command{Use: "launch-custom", Short: "Launch a custom instance", RunE: launchCustomInstance}
 	instancesDeleteCmd        = &cobra.Command{Use: "delete instance_id", Short: "Delete an instance", Args: cobra.ExactArgs(1), RunE: deleteInstance}
+	instancesRenameCmd        = &cobra.Command{Use: "rename instance_id", Short: "Rename an instance", Args: cobra.ExactArgs(1), RunE: renameInstance}
 	instancesRebootCmd        = &cobra.Command{Use: "reboot instance_id", Short: "Reboot an instance", Args: cobra.ExactArgs(1), RunE: rebootInstance}
 	instancesShutdownCmd      = &cobra.Command{Use: "shutdown instance_id", Short: "Shutdown an instance", Args: cobra.ExactArgs(1), RunE: shutdownInstance}
 	instancesForceShutdownCmd = &cobra.Command{Use: "force-shutdown instance_id", Short: "Force shutdown an instance", Args: cobra.ExactArgs(1), RunE: forceShutdownInstance}
@@ -114,6 +116,9 @@ func init() {
 	instancesBackupsRestoreCmd.Flags().String("backupVolid", "", "Backup volume ID to restore from")
 	_ = instancesBackupsRestoreCmd.MarkFlagRequired("backupVolid")
 
+	instancesRenameCmd.Flags().String("name", "", "New instance display name")
+	_ = instancesRenameCmd.MarkFlagRequired("name")
+
 	instancesLogCmd.Flags().String("startTime", "", "Start time in RFC3339 format")
 	instancesLogCmd.Flags().String("endTime", "", "End time in RFC3339 format")
 	_ = instancesLogCmd.MarkFlagRequired("startTime")
@@ -152,6 +157,7 @@ func init() {
 		instancesLaunchCmd,
 		instancesLaunchCustomCmd,
 		instancesDeleteCmd,
+		instancesRenameCmd,
 		instancesRebootCmd,
 		instancesShutdownCmd,
 		instancesForceShutdownCmd,
@@ -406,6 +412,19 @@ func restoreInstance(cmd *cobra.Command, args []string) error {
 
 func deleteInstance(cmd *cobra.Command, args []string) error {
 	response, err := client.DeleteInstance(cmd.Context(), args[0])
+	if err != nil {
+		return err
+	}
+	return renderActionResponse(cmd, response)
+}
+
+func renameInstance(cmd *cobra.Command, args []string) error {
+	name, _ := cmd.Flags().GetString("name")
+	if err := validateInstanceName(name); err != nil {
+		return err
+	}
+
+	response, err := client.RenameInstance(cmd.Context(), args[0], api.RenameInstanceRequest{Name: name})
 	if err != nil {
 		return err
 	}
@@ -915,6 +934,17 @@ func resolveSSHKey(flags *pflag.FlagSet) (string, error) {
 		return strings.TrimSpace(string(data)), nil
 	}
 	return strings.TrimSpace(sshKey), nil
+}
+
+func validateInstanceName(name string) error {
+	name = strings.TrimSpace(name)
+	if len(name) < 3 || len(name) > 64 {
+		return errors.New("name must be between 3 and 64 characters")
+	}
+	if !regexp.MustCompile(`^[A-Za-z0-9_-]+$`).MatchString(name) {
+		return errors.New("name must contain only alphanumeric characters, hyphens, or underscores")
+	}
+	return nil
 }
 
 func renderLaunchResponse(cmd *cobra.Command, response *api.LaunchResponse) error {

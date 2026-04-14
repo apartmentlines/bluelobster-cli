@@ -266,6 +266,10 @@ type ActionResponse struct {
 	NewName    string `json:"new_name,omitempty"`
 }
 
+type RenameInstanceRequest struct {
+	Name string `json:"name"`
+}
+
 type InstanceLogRequest struct {
 	StartTime string `json:"start_time"`
 	EndTime   string `json:"end_time"`

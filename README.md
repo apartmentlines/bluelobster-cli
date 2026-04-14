@@ -58,6 +58,7 @@ bluelobster-cli health
 bluelobster-cli tasks list
 bluelobster-cli instances list
 bluelobster-cli instances info vm-abc123
+bluelobster-cli instances rename vm-abc123 --name my-production-server
 bluelobster-cli instances available
 bluelobster-cli instances templates
 bluelobster-cli instances stats vm-abc123
@@ -129,6 +130,5 @@ bluelobster-cli tasks wait task_abc123
 
 These Blue Lobster endpoints are intentionally not implemented because the OpenAPI contract is incomplete or underspecified for a robust CLI:
 
-- `PUT /api/v1/instances/{instance_id}/rename`
 - `PUT/DELETE /api/v1/instances/{instance_id}/team`
 - `GET /api/v1/teams/{team_id}/instances`

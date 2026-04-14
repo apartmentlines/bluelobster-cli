@@ -393,6 +393,14 @@ func (client *Client) DeleteInstance(ctx context.Context, instanceID string) (*A
 	return &response, nil
 }
 
+func (client *Client) RenameInstance(ctx context.Context, instanceID string, request RenameInstanceRequest) (*ActionResponse, error) {
+	var response ActionResponse
+	if err := client.request(ctx, http.MethodPut, fmt.Sprintf("instances/%s/rename", instanceID), nil, request, &response); err != nil {
+		return nil, err
+	}
+	return &response, nil
+}
+
 func (client *Client) RebootInstance(ctx context.Context, instanceID string) (*ActionResponse, error) {
 	var response ActionResponse
 	if err := client.request(ctx, http.MethodPost, fmt.Sprintf("instances/%s/reboot", instanceID), nil, nil, &response); err != nil {
