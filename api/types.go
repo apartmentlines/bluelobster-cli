@@ -258,6 +258,73 @@ type InstanceStats struct {
 	UptimeSeconds int64               `json:"uptime_seconds"`
 }
 
+func (stats *InstanceStats) UnmarshalJSON(data []byte) error {
+	type instanceStatsAlias struct {
+		InstanceID    string              `json:"instance_id"`
+		Status        string              `json:"status"`
+		CPU           InstanceStatsCPU    `json:"cpu"`
+		Memory        InstanceStatsMemory `json:"memory"`
+		Disk          InstanceStatsDisk   `json:"disk"`
+		Network       InstanceStatsNet    `json:"network"`
+		UptimeSeconds int64               `json:"uptime_seconds"`
+		Stats         struct {
+			CPUPercent    float64 `json:"cpu_percent"`
+			DiskRead      int64   `json:"disk_read"`
+			DiskWrite     int64   `json:"disk_write"`
+			MemoryPercent float64 `json:"memory_percent"`
+			MemoryTotal   int64   `json:"memory_total"`
+			MemoryUsed    int64   `json:"memory_used"`
+			NetIn         int64   `json:"net_in"`
+			NetOut        int64   `json:"net_out"`
+			Status        string  `json:"status"`
+			Uptime        int64   `json:"uptime"`
+		} `json:"stats"`
+	}
+
+	var parsed instanceStatsAlias
+	if err := json.Unmarshal(data, &parsed); err != nil {
+		return err
+	}
+
+	stats.InstanceID = parsed.InstanceID
+	stats.Status = firstNonEmpty(parsed.Status, parsed.Stats.Status)
+	stats.CPU = parsed.CPU
+	stats.Memory = parsed.Memory
+	stats.Disk = parsed.Disk
+	stats.Network = parsed.Network
+	stats.UptimeSeconds = parsed.UptimeSeconds
+
+	if stats.CPU.UsagePercent == 0 {
+		stats.CPU.UsagePercent = parsed.Stats.CPUPercent
+	}
+	if stats.Memory.UsedBytes == 0 {
+		stats.Memory.UsedBytes = parsed.Stats.MemoryUsed
+	}
+	if stats.Memory.TotalBytes == 0 {
+		stats.Memory.TotalBytes = parsed.Stats.MemoryTotal
+	}
+	if stats.Memory.UsagePercent == 0 {
+		stats.Memory.UsagePercent = parsed.Stats.MemoryPercent
+	}
+	if stats.Disk.ReadBytesSec == 0 {
+		stats.Disk.ReadBytesSec = parsed.Stats.DiskRead
+	}
+	if stats.Disk.WriteBytesSec == 0 {
+		stats.Disk.WriteBytesSec = parsed.Stats.DiskWrite
+	}
+	if stats.Network.InBytesSec == 0 {
+		stats.Network.InBytesSec = parsed.Stats.NetIn
+	}
+	if stats.Network.OutBytesSec == 0 {
+		stats.Network.OutBytesSec = parsed.Stats.NetOut
+	}
+	if stats.UptimeSeconds == 0 {
+		stats.UptimeSeconds = parsed.Stats.Uptime
+	}
+
+	return nil
+}
+
 type InstanceStatsCPU struct {
 	UsagePercent float64 `json:"usage_percent"`
 	Cores        int     `json:"cores"`

@@ -422,16 +422,17 @@ func statsInstance(cmd *cobra.Command, args []string) error {
 		{"Instance ID", stats.InstanceID},
 		{"Status", stats.Status},
 		{"CPU Usage %", stats.CPU.UsagePercent},
-		{"CPU Cores", stats.CPU.Cores},
-		{"Memory Used", formatBytes(stats.Memory.UsedBytes)},
-		{"Memory Total", formatBytes(stats.Memory.TotalBytes)},
-		{"Memory Usage %", stats.Memory.UsagePercent},
-		{"Disk Read/s", formatBytes(stats.Disk.ReadBytesSec)},
-		{"Disk Write/s", formatBytes(stats.Disk.WriteBytesSec)},
-		{"Network In/s", formatBytes(stats.Network.InBytesSec)},
-		{"Network Out/s", formatBytes(stats.Network.OutBytesSec)},
-		{"Uptime (s)", stats.UptimeSeconds},
 	}
+	rows = append(rows,
+		table.Row{"Memory Used", formatBytes(stats.Memory.UsedBytes)},
+		table.Row{"Memory Total", formatBytes(stats.Memory.TotalBytes)},
+		table.Row{"Memory Usage %", stats.Memory.UsagePercent},
+		table.Row{"Disk Read/s", formatBytes(stats.Disk.ReadBytesSec)},
+		table.Row{"Disk Write/s", formatBytes(stats.Disk.WriteBytesSec)},
+		table.Row{"Network In/s", formatBytes(stats.Network.InBytesSec)},
+		table.Row{"Network Out/s", formatBytes(stats.Network.OutBytesSec)},
+		table.Row{"Uptime (s)", stats.UptimeSeconds},
+	)
 	printKeyValueTable(rows)
 	return nil
 }
