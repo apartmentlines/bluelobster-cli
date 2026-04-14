@@ -284,15 +284,15 @@ type InstanceLogResponse struct {
 
 type InstanceLogRecord struct {
 	UUID        string `json:"uuid"`
-	CreatedTime string `json:"created_time"`
+	CreatedTime string `json:"created_at"`
 	Status      string `json:"status"`
-	ProxmoxHost string `json:"proxmox_host"`
+	ProxmoxHost string `json:"host_id"`
 	IPAddress   string `json:"ip_address"`
 	CPUCores    int    `json:"cpu_cores"`
 	MemoryGB    int    `json:"memory_gb"`
 	DiskGB      int    `json:"disk_gb"`
 	GPUCount    int    `json:"gpu_count"`
-	LastUpdated string `json:"last_updated"`
+	LastUpdated string `json:"updated_at"`
 }
 
 type InstanceStats struct {
