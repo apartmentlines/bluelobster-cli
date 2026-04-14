@@ -61,6 +61,7 @@ bluelobster-cli instances info vm-abc123
 bluelobster-cli instances available
 bluelobster-cli instances stats vm-abc123
 bluelobster-cli instances backups list vm-abc123
+bluelobster-cli instances backups restore vm-abc123 --backupVolid 'pbs:backup/vm/100/2026-04-01T00:00:00Z' --wait
 bluelobster-cli backups list
 bluelobster-cli backups storage
 bluelobster-cli instances firewall get vm-abc123
@@ -119,7 +120,7 @@ Backups and task polling:
 
 ```sh
 bluelobster-cli instances backups create vm-abc123 --wait
-bluelobster-cli backups delete --volid 'pbs:backup/vm/100/2026-04-01T00:00:00Z' --yes --wait
+bluelobster-cli backups delete --volid 'pbs:backup/vm/100/2026-04-01T00:00:00Z' --wait
 bluelobster-cli tasks wait task_abc123
 ```
 
@@ -129,6 +130,5 @@ These Blue Lobster endpoints are intentionally not implemented because the OpenA
 
 - `GET /api/v1/instances/templates`
 - `PUT /api/v1/instances/{instance_id}/rename`
-- `POST /api/v1/instances/{instance_id}/restore`
 - `PUT/DELETE /api/v1/instances/{instance_id}/team`
 - `GET /api/v1/teams/{team_id}/instances`

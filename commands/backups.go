@@ -1,11 +1,8 @@
 package commands
 
 import (
-	"bufio"
-	"errors"
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/spf13/cobra"
@@ -49,7 +46,6 @@ func init() {
 	addWaitFlags(backupsRestoreCmd.Flags())
 
 	backupsDeleteCmd.Flags().String("volid", "", "Backup volume ID")
-	backupsDeleteCmd.Flags().Bool("yes", false, "Skip interactive confirmation")
 	_ = backupsDeleteCmd.MarkFlagRequired("volid")
 
 	backupsRestoreCmd.Flags().String("volid", "", "Backup volume ID")
@@ -129,12 +125,6 @@ func getBackupStorageUsage(cmd *cobra.Command, args []string) error {
 
 func deleteBackup(cmd *cobra.Command, args []string) error {
 	volid, _ := cmd.Flags().GetString("volid")
-	yes, _ := cmd.Flags().GetBool("yes")
-	if !yes {
-		if err := confirmDestructiveAction(fmt.Sprintf("Delete backup %s", volid)); err != nil {
-			return err
-		}
-	}
 
 	response, err := client.DeleteBackup(cmd.Context(), volid)
 	if err != nil {
@@ -180,29 +170,6 @@ func setBackupNotes(cmd *cobra.Command, args []string) error {
 	}
 	printMapAsTable(response)
 	return nil
-}
-
-func confirmDestructiveAction(action string) error {
-	stat, err := os.Stdin.Stat()
-	if err != nil {
-		return err
-	}
-	if stat.Mode()&os.ModeCharDevice == 0 {
-		return errors.New("refusing destructive action without --yes in non-interactive mode")
-	}
-
-	fmt.Printf("%s? [y/N]: ", action)
-	reader := bufio.NewReader(os.Stdin)
-	response, err := reader.ReadString('\n')
-	if err != nil {
-		return err
-	}
-	switch strings.ToLower(strings.TrimSpace(response)) {
-	case "y", "yes":
-		return nil
-	default:
-		return errors.New("aborted")
-	}
 }
 
 func maybeWaitForMapTask(cmd *cobra.Command, taskID string) error {

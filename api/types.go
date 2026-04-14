@@ -435,6 +435,10 @@ type BackupNotesUpdate struct {
 	Notes string `json:"notes"`
 }
 
+type InstanceRestoreRequest struct {
+	BackupVolID string `json:"backup_volid"`
+}
+
 type BackupScheduleCreate struct {
 	Frequency  string `json:"frequency"`
 	HourUTC    int    `json:"hour_utc"`

@@ -583,6 +583,14 @@ func (client *Client) DeleteBackup(ctx context.Context, volid string) (map[strin
 	return response, nil
 }
 
+func (client *Client) RestoreInstance(ctx context.Context, instanceID string, request InstanceRestoreRequest) (map[string]interface{}, error) {
+	var response map[string]interface{}
+	if err := client.request(ctx, http.MethodPost, fmt.Sprintf("instances/%s/restore", instanceID), nil, request, &response); err != nil {
+		return nil, err
+	}
+	return response, nil
+}
+
 func (client *Client) ListBackups(ctx context.Context) (AccountBackupListResponse, error) {
 	var response AccountBackupListResponse
 	if err := client.request(ctx, http.MethodGet, "backups", nil, nil, &response); err != nil {

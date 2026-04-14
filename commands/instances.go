@@ -36,9 +36,10 @@ var (
 	instancesLogCmd           = &cobra.Command{Use: "log", Short: "Query instance logs", RunE: logInstances}
 	instancesConsoleCmd       = &cobra.Command{Use: "console instance_id", Short: "Get console ticket", Args: cobra.ExactArgs(1), RunE: consoleInstance}
 
-	instancesBackupsCmd       = &cobra.Command{Use: "backups", Short: "Manage instance backups"}
-	instancesBackupsListCmd   = &cobra.Command{Use: "list instance_id", Short: "List backups for an instance", Args: cobra.ExactArgs(1), RunE: listInstanceBackups}
-	instancesBackupsCreateCmd = &cobra.Command{Use: "create instance_id", Short: "Create a backup for an instance", Args: cobra.ExactArgs(1), RunE: createInstanceBackup}
+	instancesBackupsCmd        = &cobra.Command{Use: "backups", Short: "Manage instance backups"}
+	instancesBackupsListCmd    = &cobra.Command{Use: "list instance_id", Short: "List backups for an instance", Args: cobra.ExactArgs(1), RunE: listInstanceBackups}
+	instancesBackupsCreateCmd  = &cobra.Command{Use: "create instance_id", Short: "Create a backup for an instance", Args: cobra.ExactArgs(1), RunE: createInstanceBackup}
+	instancesBackupsRestoreCmd = &cobra.Command{Use: "restore instance_id", Short: "Restore an instance from a backup", Args: cobra.ExactArgs(1), RunE: restoreInstance}
 
 	instancesFirewallCmd            = &cobra.Command{Use: "firewall", Short: "Manage instance firewall"}
 	instancesFirewallGetCmd         = &cobra.Command{Use: "get instance_id", Short: "Get firewall status", Args: cobra.ExactArgs(1), RunE: getFirewall}
@@ -68,6 +69,7 @@ func init() {
 	addWaitFlags(instancesPowerOnCmd.Flags())
 	addWaitFlags(instancesPowerCycleCmd.Flags())
 	addWaitFlags(instancesBackupsCreateCmd.Flags())
+	addWaitFlags(instancesBackupsRestoreCmd.Flags())
 
 	instancesLaunchCmd.Flags().String("region", "", "Region where the instance will be deployed")
 	instancesLaunchCmd.Flags().String("instanceType", "", "Instance type")
@@ -107,6 +109,9 @@ func init() {
 	_ = instancesLaunchCustomCmd.MarkFlagRequired("gpuCount")
 	_ = instancesLaunchCustomCmd.MarkFlagRequired("gpuType")
 	_ = instancesLaunchCustomCmd.MarkFlagRequired("username")
+
+	instancesBackupsRestoreCmd.Flags().String("backupVolid", "", "Backup volume ID to restore from")
+	_ = instancesBackupsRestoreCmd.MarkFlagRequired("backupVolid")
 
 	instancesLogCmd.Flags().String("startTime", "", "Start time in RFC3339 format")
 	instancesLogCmd.Flags().String("endTime", "", "End time in RFC3339 format")
@@ -155,7 +160,7 @@ func init() {
 		instancesConsoleCmd,
 	)
 
-	instancesBackupsCmd.AddCommand(instancesBackupsListCmd, instancesBackupsCreateCmd)
+	instancesBackupsCmd.AddCommand(instancesBackupsListCmd, instancesBackupsCreateCmd, instancesBackupsRestoreCmd)
 	instancesFirewallRulesCmd.AddCommand(instancesFirewallRulesAddCmd, instancesFirewallRulesGetCmd, instancesFirewallRulesDeleteCmd)
 	instancesFirewallCmd.AddCommand(instancesFirewallGetCmd, instancesFirewallSetCmd, instancesFirewallRulesCmd)
 	instancesIPsCmd.AddCommand(instancesIPsListCmd, instancesIPsAssignCmd, instancesIPsReleaseCmd)
@@ -359,6 +364,17 @@ func launchCustomInstance(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	return renderLaunchResponse(cmd, response)
+}
+
+func restoreInstance(cmd *cobra.Command, args []string) error {
+	instanceID := args[0]
+	backupVolid, _ := cmd.Flags().GetString("backupVolid")
+
+	response, err := client.RestoreInstance(cmd.Context(), instanceID, api.InstanceRestoreRequest{BackupVolID: backupVolid})
+	if err != nil {
+		return err
+	}
+	return renderActionMapResponse(cmd, response)
 }
 
 func deleteInstance(cmd *cobra.Command, args []string) error {
@@ -927,6 +943,15 @@ func renderActionResponse(cmd *cobra.Command, response *api.ActionResponse) erro
 	printKeyValueTable(rows)
 
 	return maybeWaitForTask(cmd, response.TaskID)
+}
+
+func renderActionMapResponse(cmd *cobra.Command, response map[string]interface{}) error {
+	if handled, err := maybePrintJSON(response); handled || err != nil {
+		return err
+	}
+	printMapAsTable(response)
+	taskID, _ := response["task_id"].(string)
+	return maybeWaitForMapTask(cmd, taskID)
 }
 
 func maybeWaitForTask(cmd *cobra.Command, taskID string) error {
