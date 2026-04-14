@@ -361,6 +361,14 @@ func (client *Client) GetAvailableInstances(ctx context.Context) (*AvailableInst
 	return &response, nil
 }
 
+func (client *Client) ListTemplates(ctx context.Context) (*TemplateListResponse, error) {
+	var response TemplateListResponse
+	if err := client.request(ctx, http.MethodGet, "instances/templates", nil, nil, &response); err != nil {
+		return nil, err
+	}
+	return &response, nil
+}
+
 func (client *Client) LaunchInstance(ctx context.Context, request LaunchInstanceRequest) (*LaunchResponse, error) {
 	var response LaunchResponse
 	if err := client.request(ctx, http.MethodPost, "instances/launch-instance", nil, request, &response); err != nil {

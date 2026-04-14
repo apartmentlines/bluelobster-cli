@@ -143,6 +143,19 @@ type AvailableInstanceLocation struct {
 	Country string `json:"country"`
 }
 
+type TemplateListResponse struct {
+	Templates []Template `json:"templates"`
+	Total     int        `json:"total"`
+}
+
+type Template struct {
+	Name        string `json:"name"`
+	VMID        int    `json:"vmid"`
+	DisplayName string `json:"display_name"`
+	OSType      string `json:"os_type"`
+	HasNVIDIA   bool   `json:"has_nvidia"`
+}
+
 type LaunchInstanceRequest struct {
 	Region       string            `json:"region"`
 	InstanceType string            `json:"instance_type"`

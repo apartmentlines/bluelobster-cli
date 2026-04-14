@@ -24,6 +24,7 @@ var (
 	instancesListCmd          = &cobra.Command{Use: "list", Short: "List instances", RunE: listInstances}
 	instancesInfoCmd          = &cobra.Command{Use: "info instance_id", Short: "Get instance details", Args: cobra.ExactArgs(1), RunE: infoInstance}
 	instancesAvailableCmd     = &cobra.Command{Use: "available", Short: "List available instance types", RunE: listAvailableInstances}
+	instancesTemplatesCmd     = &cobra.Command{Use: "templates", Short: "List available VM templates", RunE: listTemplates}
 	instancesLaunchCmd        = &cobra.Command{Use: "launch", Short: "Launch a standard instance", RunE: launchInstance}
 	instancesLaunchCustomCmd  = &cobra.Command{Use: "launch-custom", Short: "Launch a custom instance", RunE: launchCustomInstance}
 	instancesDeleteCmd        = &cobra.Command{Use: "delete instance_id", Short: "Delete an instance", Args: cobra.ExactArgs(1), RunE: deleteInstance}
@@ -101,12 +102,12 @@ func init() {
 	instancesLaunchCustomCmd.Flags().String("password", "", "Password for the instance")
 	instancesLaunchCustomCmd.Flags().StringArray("metadata", nil, "Metadata in key=value form")
 	_ = instancesLaunchCustomCmd.MarkFlagRequired("name")
+	_ = instancesLaunchCustomCmd.MarkFlagRequired("gpuCount")
 	_ = instancesLaunchCustomCmd.MarkFlagRequired("instanceType")
 	_ = instancesLaunchCustomCmd.MarkFlagRequired("host")
 	_ = instancesLaunchCustomCmd.MarkFlagRequired("cores")
 	_ = instancesLaunchCustomCmd.MarkFlagRequired("memory")
 	_ = instancesLaunchCustomCmd.MarkFlagRequired("diskSize")
-	_ = instancesLaunchCustomCmd.MarkFlagRequired("gpuCount")
 	_ = instancesLaunchCustomCmd.MarkFlagRequired("gpuType")
 	_ = instancesLaunchCustomCmd.MarkFlagRequired("username")
 
@@ -147,6 +148,7 @@ func init() {
 		instancesListCmd,
 		instancesInfoCmd,
 		instancesAvailableCmd,
+		instancesTemplatesCmd,
 		instancesLaunchCmd,
 		instancesLaunchCustomCmd,
 		instancesDeleteCmd,
@@ -271,6 +273,31 @@ func listAvailableInstances(cmd *cobra.Command, args []string) error {
 			item.InstanceType.Specs.StorageGiB,
 			fmt.Sprintf("$%.2f", float64(item.InstanceType.PriceCentsPerHour)/100),
 			strings.Join(regions, ", "),
+		})
+	}
+	t.Render()
+	return nil
+}
+
+func listTemplates(cmd *cobra.Command, args []string) error {
+	response, err := client.ListTemplates(cmd.Context())
+	if err != nil {
+		return err
+	}
+	if handled, err := maybePrintJSON(response); handled || err != nil {
+		return err
+	}
+
+	t := table.NewWriter()
+	t.SetOutputMirror(os.Stdout)
+	t.AppendHeader(table.Row{"Name", "Display Name", "OS", "VMID", "NVIDIA"})
+	for _, template := range response.Templates {
+		t.AppendRow(table.Row{
+			template.Name,
+			template.DisplayName,
+			template.OSType,
+			template.VMID,
+			template.HasNVIDIA,
 		})
 	}
 	t.Render()
