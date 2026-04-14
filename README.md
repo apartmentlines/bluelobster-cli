@@ -62,6 +62,7 @@ bluelobster-cli instances rename vm-abc123 --name my-production-server
 bluelobster-cli instances available
 bluelobster-cli instances templates
 bluelobster-cli instances stats vm-abc123
+bluelobster-cli instances ssh vm-abc123
 bluelobster-cli instances backups list vm-abc123
 bluelobster-cli instances backups restore vm-abc123 --backupVolid 'pbs:backup/vm/100/2026-04-01T00:00:00Z' --wait
 bluelobster-cli backups list
@@ -116,6 +117,8 @@ bluelobster-cli instances log \
   --endTime 2026-04-13T00:00:00Z
 
 bluelobster-cli instances console vm-abc123
+bluelobster-cli instances ssh vm-abc123
+bluelobster-cli instances ssh my-instance-name --user someotherusername --extraFlags="-i ~/.ssh/id_ed25519"
 ```
 
 Backups and task polling:

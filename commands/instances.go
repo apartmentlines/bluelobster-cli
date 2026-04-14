@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"regexp"
 	"sort"
 	"strconv"
@@ -38,6 +39,7 @@ var (
 	instancesStatsCmd         = &cobra.Command{Use: "stats instance_id", Short: "Get instance statistics", Args: cobra.ExactArgs(1), RunE: statsInstance}
 	instancesLogCmd           = &cobra.Command{Use: "log", Short: "Query instance logs", RunE: logInstances}
 	instancesConsoleCmd       = &cobra.Command{Use: "console instance_id", Short: "Get console ticket", Args: cobra.ExactArgs(1), RunE: consoleInstance}
+	instancesSSHCmd           = &cobra.Command{Use: "ssh instance_id_or_name", Short: "Launch an SSH session with an instance", Args: cobra.ExactArgs(1), RunE: sshInstance}
 
 	instancesBackupsCmd        = &cobra.Command{Use: "backups", Short: "Manage instance backups"}
 	instancesBackupsListCmd    = &cobra.Command{Use: "list instance_id", Short: "List backups for an instance", Args: cobra.ExactArgs(1), RunE: listInstanceBackups}
@@ -119,6 +121,10 @@ func init() {
 	instancesRenameCmd.Flags().String("name", "", "New instance display name")
 	_ = instancesRenameCmd.MarkFlagRequired("name")
 
+	instancesSSHCmd.Flags().String("bin", "ssh", "Name of SSH client executable")
+	instancesSSHCmd.Flags().String("user", "ubuntu", "User account to use for login")
+	instancesSSHCmd.Flags().String("extraFlags", "", "Extra flags to pass to the SSH client")
+
 	instancesLogCmd.Flags().String("startTime", "", "Start time in RFC3339 format")
 	instancesLogCmd.Flags().String("endTime", "", "End time in RFC3339 format")
 	_ = instancesLogCmd.MarkFlagRequired("startTime")
@@ -166,6 +172,7 @@ func init() {
 		instancesStatsCmd,
 		instancesLogCmd,
 		instancesConsoleCmd,
+		instancesSSHCmd,
 	)
 
 	instancesBackupsCmd.AddCommand(instancesBackupsListCmd, instancesBackupsCreateCmd, instancesBackupsRestoreCmd)
@@ -557,6 +564,53 @@ func consoleInstance(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
+func sshInstance(cmd *cobra.Command, args []string) error {
+	commandDebugf("preparing ssh session for instance target=%s", args[0])
+
+	instance, err := resolveInstanceByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+
+	address := normalizeSSHAddress(instance.IPAddress)
+	if address == "" {
+		return errors.New("instance does not have a public IP address")
+	}
+
+	flags := cmd.Flags()
+	bin, err := flags.GetString("bin")
+	if err != nil {
+		return err
+	}
+	user, err := flags.GetString("user")
+	if err != nil {
+		return err
+	}
+	extraFlags, err := flags.GetString("extraFlags")
+	if err != nil {
+		return err
+	}
+
+	bin = strings.TrimSpace(bin)
+	if bin == "" {
+		return errors.New("ssh client executable cannot be empty")
+	}
+	user = strings.TrimSpace(user)
+	if user == "" {
+		return errors.New("ssh user cannot be empty")
+	}
+
+	argv := append(strings.Fields(extraFlags), fmt.Sprintf("%s@%s", user, address))
+	commandDebugf("launching ssh bin=%q user=%q destination=%q extra_arg_count=%d", bin, user, address, len(argv)-1)
+
+	sshCmd := exec.CommandContext(cmd.Context(), bin, argv...)
+	sshCmd.Stdin = os.Stdin
+	sshCmd.Stdout = os.Stdout
+	sshCmd.Stderr = os.Stderr
+
+	return sshCmd.Run()
+}
+
 func listInstanceBackups(cmd *cobra.Command, args []string) error {
 	response, err := client.ListInstanceBackups(cmd.Context(), args[0])
 	if err != nil {
@@ -936,6 +990,53 @@ func resolveSSHKey(flags *pflag.FlagSet) (string, error) {
 		return strings.TrimSpace(string(data)), nil
 	}
 	return strings.TrimSpace(sshKey), nil
+}
+
+func resolveInstanceByTarget(cmd *cobra.Command, target string) (*api.VMInstance, error) {
+	target = strings.TrimSpace(target)
+	if target == "" {
+		return nil, errors.New("instance target cannot be empty")
+	}
+
+	instances, err := client.ListInstances(cmd.Context())
+	if err != nil {
+		return nil, err
+	}
+
+	for i := range instances {
+		if instances[i].UUID == target {
+			commandDebugf("resolved ssh target=%q as instance id", target)
+			return &instances[i], nil
+		}
+	}
+
+	matches := make([]*api.VMInstance, 0, 1)
+	for i := range instances {
+		if strings.TrimSpace(instances[i].Name) == target {
+			matches = append(matches, &instances[i])
+		}
+	}
+
+	switch len(matches) {
+	case 0:
+		return nil, fmt.Errorf("no instance found matching %q; use `bluelobster-cli instances list` to find the instance ID or exact name", target)
+	case 1:
+		commandDebugf("resolved ssh target=%q as instance name id=%s", target, matches[0].UUID)
+		return matches[0], nil
+	default:
+		return nil, fmt.Errorf("multiple instances share the name %q; use `bluelobster-cli instances list` and retry with the instance ID", target)
+	}
+}
+
+func normalizeSSHAddress(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return ""
+	}
+	if slash := strings.Index(value, "/"); slash >= 0 {
+		return strings.TrimSpace(value[:slash])
+	}
+	return value
 }
 
 func validateInstanceName(name string) error {
