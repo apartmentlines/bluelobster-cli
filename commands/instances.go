@@ -260,7 +260,7 @@ func listAvailableInstances(cmd *cobra.Command, args []string) error {
 			item.ID,
 			item.InstanceType.Name,
 			item.InstanceType.Description,
-			firstNonEmpty(item.InstanceType.GPUDescription, item.InstanceType.Specs.GPUModel),
+			firstNonEmpty(item.InstanceType.GPUDescription, item.InstanceType.Specs.GPUModel.String()),
 			item.InstanceType.Specs.VCPUs,
 			item.InstanceType.Specs.MemoryGiB,
 			item.InstanceType.Specs.StorageGiB,

@@ -1,6 +1,9 @@
 package api
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"strings"
+)
 
 type HealthResponse struct {
 	Status          string            `json:"status"`
@@ -95,11 +98,37 @@ type AvailableInstanceType struct {
 }
 
 type AvailableInstanceSpecs struct {
-	VCPUs      int    `json:"vcpus"`
-	MemoryGiB  int    `json:"memory_gib"`
-	StorageGiB int    `json:"storage_gib"`
-	GPUs       int    `json:"gpus"`
-	GPUModel   string `json:"gpu_model,omitempty"`
+	VCPUs      int             `json:"vcpus"`
+	MemoryGiB  int             `json:"memory_gib"`
+	StorageGiB int             `json:"storage_gib"`
+	GPUs       int             `json:"gpus"`
+	GPUModel   StringOrStrings `json:"gpu_model,omitempty"`
+}
+
+type StringOrStrings []string
+
+func (value *StringOrStrings) UnmarshalJSON(data []byte) error {
+	var single string
+	if err := json.Unmarshal(data, &single); err == nil {
+		if single == "" {
+			*value = nil
+			return nil
+		}
+		*value = []string{single}
+		return nil
+	}
+
+	var list []string
+	if err := json.Unmarshal(data, &list); err == nil {
+		*value = append((*value)[:0], list...)
+		return nil
+	}
+
+	return json.Unmarshal(data, new(interface{}))
+}
+
+func (value StringOrStrings) String() string {
+	return strings.Join(value, ", ")
 }
 
 type AvailableInstanceRegion struct {
