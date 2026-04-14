@@ -886,12 +886,21 @@ func renderActionResponse(cmd *cobra.Command, response *api.ActionResponse) erro
 		return err
 	}
 
-	rows := []table.Row{
-		{"Status", response.Status},
-		{"Message", response.Message},
-		{"Task ID", response.TaskID},
-		{"Instance ID", response.InstanceID},
-		{"Host", response.Host},
+	rows := make([]table.Row, 0, 7)
+	if response.Status != "" {
+		rows = append(rows, table.Row{"Status", response.Status})
+	}
+	if response.Message != "" {
+		rows = append(rows, table.Row{"Message", response.Message})
+	}
+	if response.TaskID != "" {
+		rows = append(rows, table.Row{"Task ID", response.TaskID})
+	}
+	if response.InstanceID != "" {
+		rows = append(rows, table.Row{"Instance ID", response.InstanceID})
+	}
+	if response.Host != "" {
+		rows = append(rows, table.Row{"Host", response.Host})
 	}
 	if response.DurationMS != 0 {
 		rows = append(rows, table.Row{"Duration (ms)", response.DurationMS})
