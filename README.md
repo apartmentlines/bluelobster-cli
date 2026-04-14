@@ -54,15 +54,81 @@ If you switch between stored auth types, the CLI warns and asks for confirmation
 ## Common Commands
 
 ```sh
-# TODO: AI coding agent, please complete this after the CLI code has been written
+bluelobster-cli health
+bluelobster-cli tasks list
+bluelobster-cli instances list
+bluelobster-cli instances info vm-abc123
+bluelobster-cli instances available
+bluelobster-cli instances stats vm-abc123
+bluelobster-cli instances backups list vm-abc123
+bluelobster-cli instances firewall get vm-abc123
+bluelobster-cli instances ips list vm-abc123
 ```
 
 Use `bluelobster-cli --help` or `bluelobster-cli <command> --help` for the full command surface.
 
 ## Deploy an Instance
 
-TODO: AI coding agent, please complete this after the CLI code has been written
+Standard launch:
+
+```sh
+bluelobster-cli instances launch \
+  --region us-east-dev \
+  --instanceType gpu_1x_a4000 \
+  --username ubuntu \
+  --sshKeyFile ~/.ssh/id_ed25519.pub \
+  --name my-gpu-instance \
+  --templateName UBUNTU-22-04-NV \
+  --metadata project=demo \
+  --wait
+```
+
+Custom launch:
+
+```sh
+bluelobster-cli instances launch-custom \
+  --name custom-gpu-box \
+  --instanceType gpu_1x_a4000 \
+  --host phl-gpu-01 \
+  --cores 8 \
+  --memory 32 \
+  --diskSize 250 \
+  --gpuCount 1 \
+  --gpuType A4000 \
+  --username ubuntu \
+  --sshKeyFile ~/.ssh/id_ed25519.pub \
+  --templateName UBUNTU-22-04-NV \
+  --wait
+```
 
 ## Modify or Access an Instance
 
-TODO: AI coding agent, please complete this after the CLI code has been written
+Query logs and console access:
+
+```sh
+bluelobster-cli instances log \
+  --startTime 2026-04-01T00:00:00Z \
+  --endTime 2026-04-13T00:00:00Z
+
+bluelobster-cli instances console vm-abc123
+```
+
+Backups and task polling:
+
+```sh
+bluelobster-cli instances backups create vm-abc123 --wait
+bluelobster-cli backups delete --volid 'pbs:backup/vm/100/2026-04-01T00:00:00Z' --yes --wait
+bluelobster-cli tasks wait task_abc123
+```
+
+## Deferred Endpoints
+
+These Blue Lobster endpoints are intentionally not implemented because the OpenAPI contract is incomplete or underspecified for a robust CLI:
+
+- `GET /api/v1/instances/templates`
+- `PUT /api/v1/instances/{instance_id}/rename`
+- `POST /api/v1/instances/{instance_id}/restore`
+- `PUT/DELETE /api/v1/instances/{instance_id}/team`
+- `GET /api/v1/teams/{team_id}/instances`
+- `GET /api/v1/backups`
+- `GET /api/v1/backups/storage`
