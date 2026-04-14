@@ -78,8 +78,8 @@ Standard launch:
 
 ```sh
 bluelobster-cli instances launch \
-  --region us-east-dev \
-  --instanceType gpu_1x_a4000 \
+  --region igl \
+  --instanceType v1_gpu_1x_a5000 \
   --username ubuntu \
   --sshKeyFile ~/.ssh/id_ed25519.pub \
   --name my-gpu-instance \
@@ -93,7 +93,7 @@ Custom launch:
 ```sh
 bluelobster-cli instances launch-custom \
   --name custom-gpu-box \
-  --instanceType gpu_1x_a4000 \
+  --instanceType v1_gpu_1x_a5000 \
   --host phl-gpu-01 \
   --cores 8 \
   --memory 32 \
@@ -121,14 +121,14 @@ bluelobster-cli instances console vm-abc123
 Backups and task polling:
 
 ```sh
-bluelobster-cli instances backups create vm-abc123 --wait
-bluelobster-cli backups delete --volid 'pbs:backup/vm/100/2026-04-01T00:00:00Z' --wait
+bluelobster-cli instances backups create vm-abc123
+bluelobster-cli backups delete --volid 'pbs:backup/vm/100/2026-04-01T00:00:00Z'
 bluelobster-cli tasks wait task_abc123
 ```
 
 ## Deferred Endpoints
 
-These Blue Lobster endpoints are intentionally not implemented because the OpenAPI contract is incomplete or underspecified for a robust CLI:
+These Blue Lobster endpoints are intentionally not implemented.
 
 - `PUT/DELETE /api/v1/instances/{instance_id}/team`
 - `GET /api/v1/teams/{team_id}/instances`
