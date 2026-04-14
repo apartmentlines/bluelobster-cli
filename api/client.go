@@ -362,19 +362,19 @@ func (client *Client) GetAvailableInstances(ctx context.Context) (*AvailableInst
 }
 
 func (client *Client) LaunchInstance(ctx context.Context, request LaunchInstanceRequest) (*LaunchResponse, error) {
-	var response LaunchResponseEnvelope
+	var response LaunchResponse
 	if err := client.request(ctx, http.MethodPost, "instances/launch-instance", nil, request, &response); err != nil {
 		return nil, err
 	}
-	return &response.Data, nil
+	return &response, nil
 }
 
 func (client *Client) LaunchCustomInstance(ctx context.Context, request CreateVMRequest) (*LaunchResponse, error) {
-	var response LaunchResponseEnvelope
+	var response LaunchResponse
 	if err := client.request(ctx, http.MethodPost, "instances/launch-custom", nil, request, &response); err != nil {
 		return nil, err
 	}
-	return &response.Data, nil
+	return &response, nil
 }
 
 func (client *Client) DeleteInstance(ctx context.Context, instanceID string) (*ActionResponse, error) {

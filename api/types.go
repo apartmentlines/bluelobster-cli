@@ -157,6 +157,63 @@ type LaunchResponse struct {
 	NextSteps   map[string]interface{} `json:"next_steps,omitempty"`
 }
 
+func (response *LaunchResponse) UnmarshalJSON(data []byte) error {
+	type launchAlias struct {
+		InstanceIDs []string               `json:"instance_ids"`
+		VMUUIDs     []string               `json:"vm_uuids"`
+		InstanceID  string                 `json:"instance_id"`
+		VMUUID      string                 `json:"vm_uuid"`
+		TaskID      string                 `json:"task_id"`
+		AssignedIP  string                 `json:"assigned_ip"`
+		IPAddress   string                 `json:"ip_address"`
+		Status      string                 `json:"status"`
+		Timestamp   string                 `json:"timestamp"`
+		CreatedAt   string                 `json:"created_at"`
+		Message     string                 `json:"message"`
+		NextSteps   map[string]interface{} `json:"next_steps"`
+		Task        struct {
+			ID     string `json:"id"`
+			TaskID string `json:"task_id"`
+			Status string `json:"status"`
+		} `json:"task"`
+	}
+
+	decode := func(raw []byte, target *launchAlias) error {
+		return json.Unmarshal(raw, target)
+	}
+
+	var topLevel map[string]json.RawMessage
+	if err := json.Unmarshal(data, &topLevel); err == nil {
+		if nested, ok := topLevel["data"]; ok && len(nested) > 0 && string(nested) != "null" {
+			data = nested
+		}
+	}
+
+	var parsed launchAlias
+	if err := decode(data, &parsed); err != nil {
+		return err
+	}
+
+	response.InstanceIDs = append(response.InstanceIDs[:0], parsed.InstanceIDs...)
+	if len(response.InstanceIDs) == 0 && len(parsed.VMUUIDs) > 0 {
+		response.InstanceIDs = append(response.InstanceIDs, parsed.VMUUIDs...)
+	}
+	if len(response.InstanceIDs) == 0 && parsed.InstanceID != "" {
+		response.InstanceIDs = []string{parsed.InstanceID}
+	}
+	if len(response.InstanceIDs) == 0 && parsed.VMUUID != "" {
+		response.InstanceIDs = []string{parsed.VMUUID}
+	}
+
+	response.TaskID = firstNonEmpty(parsed.TaskID, parsed.Task.TaskID, parsed.Task.ID)
+	response.AssignedIP = firstNonEmpty(parsed.AssignedIP, parsed.IPAddress)
+	response.Status = firstNonEmpty(parsed.Status, parsed.Task.Status, parsed.Message)
+	response.Timestamp = firstNonEmpty(parsed.Timestamp, parsed.CreatedAt)
+	response.NextSteps = parsed.NextSteps
+
+	return nil
+}
+
 type ActionResponse struct {
 	Status     string `json:"status,omitempty"`
 	Message    string `json:"message,omitempty"`

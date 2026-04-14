@@ -863,6 +863,13 @@ func renderLaunchResponse(cmd *cobra.Command, response *api.LaunchResponse) erro
 		return err
 	}
 
+	if response == nil {
+		return errors.New("launch response was empty")
+	}
+	if len(response.InstanceIDs) == 0 && response.TaskID == "" && response.AssignedIP == "" && response.Status == "" && response.Timestamp == "" {
+		return errors.New("launch completed but the API response did not include any recognizable launch fields; rerun with --json or --debug to inspect the payload")
+	}
+
 	printKeyValueTable([]table.Row{
 		{"Instance IDs", strings.Join(response.InstanceIDs, ", ")},
 		{"Task ID", response.TaskID},
