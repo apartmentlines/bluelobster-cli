@@ -549,8 +549,10 @@ func consoleInstance(cmd *cobra.Command, args []string) error {
 		{"Instance ID", response.InstanceID},
 		{"Host", response.Host},
 		{"Port", response.Port},
+		{"Node", response.Node},
+		{"Type", response.Type},
 		{"Ticket", response.Ticket},
-		{"Expires At", response.ExpiresAt},
+		{"WebSocket URL", response.WebSocketURL},
 	})
 	return nil
 }

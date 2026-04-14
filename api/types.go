@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 )
 
@@ -393,11 +394,60 @@ type InstanceStatsNet struct {
 }
 
 type ConsoleTicket struct {
-	InstanceID string `json:"instance_id"`
-	Ticket     string `json:"ticket"`
-	Port       int    `json:"port"`
-	Host       string `json:"host"`
-	ExpiresAt  string `json:"expires_at"`
+	InstanceID   string `json:"instance_id"`
+	Ticket       string `json:"ticket"`
+	Port         string `json:"port"`
+	Host         string `json:"host"`
+	ExpiresAt    string `json:"expires_at"`
+	Node         string `json:"node,omitempty"`
+	Type         string `json:"type,omitempty"`
+	WebSocketURL string `json:"websocket_url,omitempty"`
+}
+
+func (ticket *ConsoleTicket) UnmarshalJSON(data []byte) error {
+	type consoleFields struct {
+		Host         string `json:"host"`
+		Node         string `json:"node"`
+		Port         string `json:"port"`
+		PVEAPIToken  string `json:"pve_api_token"`
+		Ticket       string `json:"ticket"`
+		Type         string `json:"type"`
+		WebSocketURL string `json:"websocket_url"`
+		ExpiresAt    string `json:"expires_at"`
+	}
+	type consoleAlias struct {
+		InstanceID string        `json:"instance_id"`
+		Ticket     string        `json:"ticket"`
+		Port       interface{}   `json:"port"`
+		Host       string        `json:"host"`
+		ExpiresAt  string        `json:"expires_at"`
+		Console    consoleFields `json:"console"`
+	}
+
+	var parsed consoleAlias
+	if err := json.Unmarshal(data, &parsed); err != nil {
+		return err
+	}
+
+	ticket.InstanceID = parsed.InstanceID
+	ticket.Host = firstNonEmpty(parsed.Host, parsed.Console.Host)
+	ticket.Ticket = firstNonEmpty(parsed.Ticket, parsed.Console.Ticket)
+	ticket.ExpiresAt = firstNonEmpty(parsed.ExpiresAt, parsed.Console.ExpiresAt)
+	ticket.Node = parsed.Console.Node
+	ticket.Type = parsed.Console.Type
+	ticket.WebSocketURL = parsed.Console.WebSocketURL
+
+	switch value := parsed.Port.(type) {
+	case string:
+		ticket.Port = value
+	case float64:
+		ticket.Port = strconv.FormatInt(int64(value), 10)
+	}
+	if ticket.Port == "" {
+		ticket.Port = parsed.Console.Port
+	}
+
+	return nil
 }
 
 type BackupListResponse struct {
