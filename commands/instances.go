@@ -704,13 +704,22 @@ func listInstanceIPs(cmd *cobra.Command, args []string) error {
 
 	t := table.NewWriter()
 	t.SetOutputMirror(os.Stdout)
-	t.AppendHeader(table.Row{"IP"})
+	t.AppendHeader(table.Row{"IP", "Internal IP", "Interface", "Primary", "Bridge", "MAC", "Assigned"})
 	for _, ip := range ips {
-		t.AppendRow(table.Row{ip})
+		t.AppendRow(table.Row{
+			firstNonEmpty(ip.IPAddress, ip.InternalIP),
+			ip.InternalIP,
+			ip.InterfaceName,
+			ip.IsPrimary,
+			ip.Bridge,
+			ip.MACAddress,
+			ip.AssignedAt,
+		})
 	}
 	t.Render()
+
 	if len(ips) == 0 && len(raw) > 0 {
-		fmt.Println(string(raw))
+		return errors.New("instance IP response did not include any recognizable IP entries; rerun with --json or --debug to inspect the payload")
 	}
 	return nil
 }

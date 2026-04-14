@@ -341,9 +341,21 @@ type FirewallStatus struct {
 	Rules     []FirewallRule `json:"rules"`
 }
 
+type IPAddress struct {
+	IPAddress     string `json:"ip_address,omitempty"`
+	InternalIP    string `json:"internal_ip,omitempty"`
+	InterfaceName string `json:"interface_name,omitempty"`
+	IsPrimary     bool   `json:"is_primary,omitempty"`
+	Bridge        string `json:"bridge,omitempty"`
+	MACAddress    string `json:"mac_address,omitempty"`
+	AssignedAt    string `json:"assigned_at,omitempty"`
+}
+
 type IPAddressesResponse struct {
-	IPs   []string        `json:"ips,omitempty"`
-	Data  []string        `json:"data,omitempty"`
-	Items []string        `json:"items,omitempty"`
-	Raw   json.RawMessage `json:"-"`
+	InstanceID string          `json:"instance_id,omitempty"`
+	IPCount    int             `json:"ip_count,omitempty"`
+	IPs        []IPAddress     `json:"ips,omitempty"`
+	Data       []IPAddress     `json:"data,omitempty"`
+	Items      []IPAddress     `json:"items,omitempty"`
+	Raw        json.RawMessage `json:"-"`
 }

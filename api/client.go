@@ -505,7 +505,7 @@ func (client *Client) DeleteFirewallRule(ctx context.Context, instanceID string,
 	return response, nil
 }
 
-func (client *Client) ListInstanceIPs(ctx context.Context, instanceID string) ([]string, json.RawMessage, error) {
+func (client *Client) ListInstanceIPs(ctx context.Context, instanceID string) ([]IPAddress, json.RawMessage, error) {
 	raw, err := client.do(ctx, http.MethodGet, fmt.Sprintf("instances/%s/ips", instanceID), nil, nil)
 	if err != nil {
 		return nil, nil, err
@@ -513,7 +513,11 @@ func (client *Client) ListInstanceIPs(ctx context.Context, instanceID string) ([
 
 	var direct []string
 	if err := json.Unmarshal(raw, &direct); err == nil {
-		return direct, raw, nil
+		ips := make([]IPAddress, 0, len(direct))
+		for _, ip := range direct {
+			ips = append(ips, IPAddress{IPAddress: ip})
+		}
+		return ips, raw, nil
 	}
 
 	var wrapped IPAddressesResponse
