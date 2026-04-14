@@ -390,14 +390,24 @@ type BackupListResponse struct {
 	Total      int          `json:"total"`
 }
 
+type AccountBackupListResponse struct {
+	Backups []BackupItem `json:"backups"`
+	Total   int          `json:"total"`
+}
+
 type BackupItem struct {
-	VolID      string `json:"volid"`
-	SizeBytes  int64  `json:"size_bytes"`
-	SizeHuman  string `json:"size_human"`
-	CreatedAt  string `json:"created_at"`
-	Format     string `json:"format"`
-	Notes      string `json:"notes,omitempty"`
-	SourceName string `json:"source_name,omitempty"`
+	VolID        string `json:"volid"`
+	InstanceID   string `json:"instance_id,omitempty"`
+	InstanceName string `json:"instance_name,omitempty"`
+	VMUUID       string `json:"vm_uuid,omitempty"`
+	VMName       string `json:"vm_name,omitempty"`
+	SizeBytes    int64  `json:"size_bytes"`
+	Size         int64  `json:"size,omitempty"`
+	SizeHuman    string `json:"size_human"`
+	CreatedAt    string `json:"created_at"`
+	Format       string `json:"format"`
+	Notes        string `json:"notes,omitempty"`
+	SourceName   string `json:"source_name,omitempty"`
 }
 
 type BackupNotesUpdate struct {

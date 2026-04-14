@@ -583,6 +583,14 @@ func (client *Client) DeleteBackup(ctx context.Context, volid string) (map[strin
 	return response, nil
 }
 
+func (client *Client) ListBackups(ctx context.Context) (AccountBackupListResponse, error) {
+	var response AccountBackupListResponse
+	if err := client.request(ctx, http.MethodGet, "backups", nil, nil, &response); err != nil {
+		return AccountBackupListResponse{}, err
+	}
+	return response, nil
+}
+
 func (client *Client) RestoreBackup(ctx context.Context, volid string, targetVMUUID string, newName string, addRestorePrefix bool, backupSourceName string) (map[string]interface{}, error) {
 	query := map[string]string{
 		"volid":          volid,

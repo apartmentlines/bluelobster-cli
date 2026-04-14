@@ -17,6 +17,11 @@ var (
 		Use:   "backups",
 		Short: "Manage account backups",
 	}
+	backupsListCmd = &cobra.Command{
+		Use:   "list",
+		Short: "List backups across the account",
+		RunE:  listBackups,
+	}
 	backupsDeleteCmd = &cobra.Command{
 		Use:   "delete",
 		Short: "Delete a backup",
@@ -55,8 +60,33 @@ func init() {
 	_ = backupsNotesSetCmd.MarkFlagRequired("volid")
 	_ = backupsNotesSetCmd.MarkFlagRequired("notes")
 
-	backupsCmd.AddCommand(backupsDeleteCmd, backupsRestoreCmd, backupsNotesSetCmd)
+	backupsCmd.AddCommand(backupsListCmd, backupsDeleteCmd, backupsRestoreCmd, backupsNotesSetCmd)
 	rootCmd.AddCommand(backupsCmd)
+}
+
+func listBackups(cmd *cobra.Command, args []string) error {
+	response, err := client.ListBackups(cmd.Context())
+	if err != nil {
+		return err
+	}
+	if handled, err := maybePrintJSON(response); handled || err != nil {
+		return err
+	}
+
+	t := table.NewWriter()
+	t.SetOutputMirror(os.Stdout)
+	t.AppendHeader(table.Row{"VolID", "Instance", "Created", "Size", "Notes"})
+	for _, backup := range response.Backups {
+		t.AppendRow(table.Row{
+			backup.VolID,
+			firstNonEmpty(backup.InstanceName, backup.VMName, backup.InstanceID, backup.VMUUID),
+			backup.CreatedAt,
+			firstNonEmpty(backup.SizeHuman, formatBytes(firstNonZero(backup.SizeBytes, backup.Size))),
+			backup.Notes,
+		})
+	}
+	t.Render()
+	return nil
 }
 
 func deleteBackup(cmd *cobra.Command, args []string) error {

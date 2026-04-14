@@ -504,9 +504,15 @@ func listInstanceBackups(cmd *cobra.Command, args []string) error {
 
 	t := table.NewWriter()
 	t.SetOutputMirror(os.Stdout)
-	t.AppendHeader(table.Row{"VolID", "Created", "Size", "Format"})
+	t.AppendHeader(table.Row{"VolID", "Created", "Size", "Format", "Notes"})
 	for _, backup := range response.Backups {
-		t.AppendRow(table.Row{backup.VolID, backup.CreatedAt, firstNonEmpty(backup.SizeHuman, formatBytes(backup.SizeBytes)), backup.Format})
+		t.AppendRow(table.Row{
+			backup.VolID,
+			backup.CreatedAt,
+			firstNonEmpty(backup.SizeHuman, formatBytes(backup.SizeBytes)),
+			backup.Format,
+			backup.Notes,
+		})
 	}
 	t.Render()
 	return nil
