@@ -35,6 +35,12 @@ bluelobster-cli config --apiTokenEnvVar CUSTOM_API_TOKEN
 
 You can also pass `--apiToken` or `--apiTokenEnvVar` on individual commands.
 
+To store a default SSH login user for `instances ssh`:
+
+```sh
+bluelobster-cli config --sshUser ubuntu
+```
+
 ## Configuration Notes
 
 The default API base URL is `https://api.bluelobster.ai/api/v1`.
@@ -58,17 +64,17 @@ bluelobster-cli health
 bluelobster-cli tasks list
 bluelobster-cli instances list
 bluelobster-cli instances info vm-abc123
-bluelobster-cli instances rename vm-abc123 --name my-production-server
+bluelobster-cli instances rename my-production-server --name my-renamed-server
 bluelobster-cli instances available
 bluelobster-cli instances templates
-bluelobster-cli instances stats vm-abc123
-bluelobster-cli instances ssh vm-abc123
-bluelobster-cli instances backups list vm-abc123
-bluelobster-cli instances backups restore vm-abc123 --backupVolid 'pbs:backup/vm/100/2026-04-01T00:00:00Z' --wait
+bluelobster-cli instances stats my-production-server
+bluelobster-cli instances ssh my-production-server
+bluelobster-cli instances backups list my-production-server
+bluelobster-cli instances backups restore my-production-server --backupVolid 'pbs:backup/vm/100/2026-04-01T00:00:00Z' --wait
 bluelobster-cli backups list
 bluelobster-cli backups storage
-bluelobster-cli instances firewall get vm-abc123
-bluelobster-cli instances ips list vm-abc123
+bluelobster-cli instances firewall get my-production-server
+bluelobster-cli instances ips list my-production-server
 ```
 
 Use `bluelobster-cli --help` or `bluelobster-cli <command> --help` for the full command surface.
@@ -98,15 +104,15 @@ bluelobster-cli instances log \
   --startTime 2026-04-01T00:00:00Z \
   --endTime 2026-04-13T00:00:00Z
 
-bluelobster-cli instances console vm-abc123
+bluelobster-cli instances console my-instance-name
 bluelobster-cli instances ssh vm-abc123
-bluelobster-cli instances ssh my-instance-name --user someotherusername --extraFlags="-i ~/.ssh/id_ed25519"
+bluelobster-cli instances ssh my-instance-name --sshUser someotherusername --extraFlags="-i ~/.ssh/id_ed25519"
 ```
 
 Backups and task polling:
 
 ```sh
-bluelobster-cli instances backups create vm-abc123
+bluelobster-cli instances backups create my-instance-name
 bluelobster-cli backups delete --volid 'pbs:backup/vm/100/2026-04-01T00:00:00Z'
 bluelobster-cli tasks wait task_abc123
 ```

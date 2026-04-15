@@ -141,6 +141,7 @@ func initConfig() {
 	viper.SetDefault("serviceUrl", "https://api.bluelobster.ai/api/v1")
 	viper.SetDefault("allowInsecureHTTP", false)
 	viper.SetDefault("apiTokenEnvVar", defaultAPITokenEnvVar)
+	viper.SetDefault("sshUser", "ubuntu")
 
 	err := viper.ReadInConfig()
 	if err != nil {

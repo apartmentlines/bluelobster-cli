@@ -15,6 +15,7 @@ import (
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	"github.com/spf13/viper"
 	"github.com/thehunmonkgroup/bluelobster-cli/api"
 )
 
@@ -24,44 +25,44 @@ var (
 		Short: "Manage instances",
 	}
 	instancesListCmd          = &cobra.Command{Use: "list", Short: "List instances", RunE: listInstances}
-	instancesInfoCmd          = &cobra.Command{Use: "info instance_id", Short: "Get instance details", Args: cobra.ExactArgs(1), RunE: infoInstance}
+	instancesInfoCmd          = &cobra.Command{Use: "info instance_id_or_name", Short: "Get instance details", Args: cobra.ExactArgs(1), RunE: infoInstance}
 	instancesAvailableCmd     = &cobra.Command{Use: "available", Short: "List available instance types", RunE: listAvailableInstances}
 	instancesTemplatesCmd     = &cobra.Command{Use: "templates", Short: "List available VM templates", RunE: listTemplates}
 	instancesLaunchCmd        = &cobra.Command{Use: "launch", Short: "Launch a standard instance", RunE: launchInstance}
-	instancesDeleteCmd        = &cobra.Command{Use: "delete instance_id", Short: "Delete an instance", Args: cobra.ExactArgs(1), RunE: deleteInstance}
-	instancesRenameCmd        = &cobra.Command{Use: "rename instance_id", Short: "Rename an instance", Args: cobra.ExactArgs(1), RunE: renameInstance}
-	instancesRebootCmd        = &cobra.Command{Use: "reboot instance_id", Short: "Reboot an instance", Args: cobra.ExactArgs(1), RunE: rebootInstance}
-	instancesShutdownCmd      = &cobra.Command{Use: "shutdown instance_id", Short: "Shutdown an instance", Args: cobra.ExactArgs(1), RunE: shutdownInstance}
-	instancesForceShutdownCmd = &cobra.Command{Use: "force-shutdown instance_id", Short: "Force shutdown an instance", Args: cobra.ExactArgs(1), RunE: forceShutdownInstance}
-	instancesPowerOnCmd       = &cobra.Command{Use: "power-on instance_id", Short: "Power on an instance", Args: cobra.ExactArgs(1), RunE: powerOnInstance}
-	instancesPowerCycleCmd    = &cobra.Command{Use: "power-cycle instance_id", Short: "Power cycle an instance", Args: cobra.ExactArgs(1), RunE: powerCycleInstance}
-	instancesStatsCmd         = &cobra.Command{Use: "stats instance_id", Short: "Get instance statistics", Args: cobra.ExactArgs(1), RunE: statsInstance}
+	instancesDeleteCmd        = &cobra.Command{Use: "delete instance_id_or_name", Short: "Delete an instance", Args: cobra.ExactArgs(1), RunE: deleteInstance}
+	instancesRenameCmd        = &cobra.Command{Use: "rename instance_id_or_name", Short: "Rename an instance", Args: cobra.ExactArgs(1), RunE: renameInstance}
+	instancesRebootCmd        = &cobra.Command{Use: "reboot instance_id_or_name", Short: "Reboot an instance", Args: cobra.ExactArgs(1), RunE: rebootInstance}
+	instancesShutdownCmd      = &cobra.Command{Use: "shutdown instance_id_or_name", Short: "Shutdown an instance", Args: cobra.ExactArgs(1), RunE: shutdownInstance}
+	instancesForceShutdownCmd = &cobra.Command{Use: "force-shutdown instance_id_or_name", Short: "Force shutdown an instance", Args: cobra.ExactArgs(1), RunE: forceShutdownInstance}
+	instancesPowerOnCmd       = &cobra.Command{Use: "power-on instance_id_or_name", Short: "Power on an instance", Args: cobra.ExactArgs(1), RunE: powerOnInstance}
+	instancesPowerCycleCmd    = &cobra.Command{Use: "power-cycle instance_id_or_name", Short: "Power cycle an instance", Args: cobra.ExactArgs(1), RunE: powerCycleInstance}
+	instancesStatsCmd         = &cobra.Command{Use: "stats instance_id_or_name", Short: "Get instance statistics", Args: cobra.ExactArgs(1), RunE: statsInstance}
 	instancesLogCmd           = &cobra.Command{Use: "log", Short: "Query instance logs", RunE: logInstances}
-	instancesConsoleCmd       = &cobra.Command{Use: "console instance_id", Short: "Get console ticket", Args: cobra.ExactArgs(1), RunE: consoleInstance}
+	instancesConsoleCmd       = &cobra.Command{Use: "console instance_id_or_name", Short: "Get console ticket", Args: cobra.ExactArgs(1), RunE: consoleInstance}
 	instancesSSHCmd           = &cobra.Command{Use: "ssh instance_id_or_name", Short: "Launch an SSH session with an instance", Args: cobra.ExactArgs(1), RunE: sshInstance}
 
 	instancesBackupsCmd        = &cobra.Command{Use: "backups", Short: "Manage instance backups"}
-	instancesBackupsListCmd    = &cobra.Command{Use: "list instance_id", Short: "List backups for an instance", Args: cobra.ExactArgs(1), RunE: listInstanceBackups}
-	instancesBackupsCreateCmd  = &cobra.Command{Use: "create instance_id", Short: "Create a backup for an instance", Args: cobra.ExactArgs(1), RunE: createInstanceBackup}
-	instancesBackupsRestoreCmd = &cobra.Command{Use: "restore instance_id", Short: "Restore an instance from a backup", Args: cobra.ExactArgs(1), RunE: restoreInstance}
+	instancesBackupsListCmd    = &cobra.Command{Use: "list instance_id_or_name", Short: "List backups for an instance", Args: cobra.ExactArgs(1), RunE: listInstanceBackups}
+	instancesBackupsCreateCmd  = &cobra.Command{Use: "create instance_id_or_name", Short: "Create a backup for an instance", Args: cobra.ExactArgs(1), RunE: createInstanceBackup}
+	instancesBackupsRestoreCmd = &cobra.Command{Use: "restore instance_id_or_name", Short: "Restore an instance from a backup", Args: cobra.ExactArgs(1), RunE: restoreInstance}
 
 	instancesFirewallCmd            = &cobra.Command{Use: "firewall", Short: "Manage instance firewall"}
-	instancesFirewallGetCmd         = &cobra.Command{Use: "get instance_id", Short: "Get firewall status", Args: cobra.ExactArgs(1), RunE: getFirewall}
-	instancesFirewallSetCmd         = &cobra.Command{Use: "set instance_id", Short: "Update firewall options", Args: cobra.ExactArgs(1), RunE: setFirewall}
+	instancesFirewallGetCmd         = &cobra.Command{Use: "get instance_id_or_name", Short: "Get firewall status", Args: cobra.ExactArgs(1), RunE: getFirewall}
+	instancesFirewallSetCmd         = &cobra.Command{Use: "set instance_id_or_name", Short: "Update firewall options", Args: cobra.ExactArgs(1), RunE: setFirewall}
 	instancesFirewallRulesCmd       = &cobra.Command{Use: "rules", Short: "Manage firewall rules"}
-	instancesFirewallRulesAddCmd    = &cobra.Command{Use: "add instance_id", Short: "Add firewall rule", Args: cobra.ExactArgs(1), RunE: addFirewallRule}
-	instancesFirewallRulesGetCmd    = &cobra.Command{Use: "get instance_id pos", Short: "Get firewall rule", Args: cobra.ExactArgs(2), RunE: getFirewallRule}
-	instancesFirewallRulesDeleteCmd = &cobra.Command{Use: "delete instance_id pos", Short: "Delete firewall rule", Args: cobra.ExactArgs(2), RunE: deleteFirewallRule}
+	instancesFirewallRulesAddCmd    = &cobra.Command{Use: "add instance_id_or_name", Short: "Add firewall rule", Args: cobra.ExactArgs(1), RunE: addFirewallRule}
+	instancesFirewallRulesGetCmd    = &cobra.Command{Use: "get instance_id_or_name pos", Short: "Get firewall rule", Args: cobra.ExactArgs(2), RunE: getFirewallRule}
+	instancesFirewallRulesDeleteCmd = &cobra.Command{Use: "delete instance_id_or_name pos", Short: "Delete firewall rule", Args: cobra.ExactArgs(2), RunE: deleteFirewallRule}
 
 	instancesIPsCmd        = &cobra.Command{Use: "ips", Short: "Manage instance IPs"}
-	instancesIPsListCmd    = &cobra.Command{Use: "list instance_id", Short: "List instance IPs", Args: cobra.ExactArgs(1), RunE: listInstanceIPs}
-	instancesIPsAssignCmd  = &cobra.Command{Use: "assign instance_id", Short: "Assign an additional IP", Args: cobra.ExactArgs(1), RunE: assignInstanceIP}
-	instancesIPsReleaseCmd = &cobra.Command{Use: "release instance_id ip_address", Short: "Release an IP", Args: cobra.ExactArgs(2), RunE: releaseInstanceIP}
+	instancesIPsListCmd    = &cobra.Command{Use: "list instance_id_or_name", Short: "List instance IPs", Args: cobra.ExactArgs(1), RunE: listInstanceIPs}
+	instancesIPsAssignCmd  = &cobra.Command{Use: "assign instance_id_or_name", Short: "Assign an additional IP", Args: cobra.ExactArgs(1), RunE: assignInstanceIP}
+	instancesIPsReleaseCmd = &cobra.Command{Use: "release instance_id_or_name ip_address", Short: "Release an IP", Args: cobra.ExactArgs(2), RunE: releaseInstanceIP}
 
 	instancesBackupScheduleCmd       = &cobra.Command{Use: "backup-schedule", Short: "Manage backup schedules"}
-	instancesBackupScheduleGetCmd    = &cobra.Command{Use: "get instance_id", Short: "Get backup schedule", Args: cobra.ExactArgs(1), RunE: getBackupSchedule}
-	instancesBackupScheduleSetCmd    = &cobra.Command{Use: "set instance_id", Short: "Set backup schedule", Args: cobra.ExactArgs(1), RunE: setBackupSchedule}
-	instancesBackupScheduleDeleteCmd = &cobra.Command{Use: "delete instance_id", Short: "Delete backup schedule", Args: cobra.ExactArgs(1), RunE: deleteBackupSchedule}
+	instancesBackupScheduleGetCmd    = &cobra.Command{Use: "get instance_id_or_name", Short: "Get backup schedule", Args: cobra.ExactArgs(1), RunE: getBackupSchedule}
+	instancesBackupScheduleSetCmd    = &cobra.Command{Use: "set instance_id_or_name", Short: "Set backup schedule", Args: cobra.ExactArgs(1), RunE: setBackupSchedule}
+	instancesBackupScheduleDeleteCmd = &cobra.Command{Use: "delete instance_id_or_name", Short: "Delete backup schedule", Args: cobra.ExactArgs(1), RunE: deleteBackupSchedule}
 )
 
 func init() {
@@ -95,7 +96,7 @@ func init() {
 	_ = instancesRenameCmd.MarkFlagRequired("name")
 
 	instancesSSHCmd.Flags().String("bin", "ssh", "Name of SSH client executable")
-	instancesSSHCmd.Flags().String("user", "ubuntu", "User account to use for login")
+	instancesSSHCmd.Flags().String("sshUser", "", "SSH user account to use for login")
 	instancesSSHCmd.Flags().String("extraFlags", "", "Extra flags to pass to the SSH client")
 
 	instancesLogCmd.Flags().String("startTime", "", "Start time in RFC3339 format")
@@ -194,7 +195,11 @@ func listInstances(cmd *cobra.Command, args []string) error {
 }
 
 func infoInstance(cmd *cobra.Command, args []string) error {
-	instance, err := client.GetInstance(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	instance, err := client.GetInstance(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -326,7 +331,10 @@ func launchInstance(cmd *cobra.Command, args []string) error {
 }
 
 func restoreInstance(cmd *cobra.Command, args []string) error {
-	instanceID := args[0]
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
 	backupVolid, _ := cmd.Flags().GetString("backupVolid")
 
 	response, err := client.RestoreInstance(cmd.Context(), instanceID, api.InstanceRestoreRequest{BackupVolID: backupVolid})
@@ -337,7 +345,11 @@ func restoreInstance(cmd *cobra.Command, args []string) error {
 }
 
 func deleteInstance(cmd *cobra.Command, args []string) error {
-	response, err := client.DeleteInstance(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.DeleteInstance(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -350,7 +362,11 @@ func renameInstance(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	response, err := client.RenameInstance(cmd.Context(), args[0], api.RenameInstanceRequest{Name: name})
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.RenameInstance(cmd.Context(), instanceID, api.RenameInstanceRequest{Name: name})
 	if err != nil {
 		return err
 	}
@@ -358,7 +374,11 @@ func renameInstance(cmd *cobra.Command, args []string) error {
 }
 
 func rebootInstance(cmd *cobra.Command, args []string) error {
-	response, err := client.RebootInstance(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.RebootInstance(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -366,7 +386,11 @@ func rebootInstance(cmd *cobra.Command, args []string) error {
 }
 
 func shutdownInstance(cmd *cobra.Command, args []string) error {
-	response, err := client.ShutdownInstance(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.ShutdownInstance(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -374,7 +398,11 @@ func shutdownInstance(cmd *cobra.Command, args []string) error {
 }
 
 func forceShutdownInstance(cmd *cobra.Command, args []string) error {
-	response, err := client.ForceShutdownInstance(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.ForceShutdownInstance(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -382,7 +410,11 @@ func forceShutdownInstance(cmd *cobra.Command, args []string) error {
 }
 
 func powerOnInstance(cmd *cobra.Command, args []string) error {
-	response, err := client.PowerOnInstance(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.PowerOnInstance(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -390,7 +422,11 @@ func powerOnInstance(cmd *cobra.Command, args []string) error {
 }
 
 func powerCycleInstance(cmd *cobra.Command, args []string) error {
-	response, err := client.PowerCycleInstance(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.PowerCycleInstance(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -398,7 +434,11 @@ func powerCycleInstance(cmd *cobra.Command, args []string) error {
 }
 
 func statsInstance(cmd *cobra.Command, args []string) error {
-	stats, err := client.GetInstanceStats(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	stats, err := client.GetInstanceStats(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -463,7 +503,11 @@ func logInstances(cmd *cobra.Command, args []string) error {
 }
 
 func consoleInstance(cmd *cobra.Command, args []string) error {
-	response, err := client.GetConsoleTicket(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.GetConsoleTicket(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -501,7 +545,7 @@ func sshInstance(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	user, err := flags.GetString("user")
+	user, err := flags.GetString("sshUser")
 	if err != nil {
 		return err
 	}
@@ -514,7 +558,7 @@ func sshInstance(cmd *cobra.Command, args []string) error {
 	if bin == "" {
 		return errors.New("ssh client executable cannot be empty")
 	}
-	user = strings.TrimSpace(user)
+	user = strings.TrimSpace(resolveSSHUser(cmd, user))
 	if user == "" {
 		return errors.New("ssh user cannot be empty")
 	}
@@ -531,7 +575,11 @@ func sshInstance(cmd *cobra.Command, args []string) error {
 }
 
 func listInstanceBackups(cmd *cobra.Command, args []string) error {
-	response, err := client.ListInstanceBackups(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.ListInstanceBackups(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -556,7 +604,11 @@ func listInstanceBackups(cmd *cobra.Command, args []string) error {
 }
 
 func createInstanceBackup(cmd *cobra.Command, args []string) error {
-	response, err := client.CreateInstanceBackup(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.CreateInstanceBackup(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -564,7 +616,11 @@ func createInstanceBackup(cmd *cobra.Command, args []string) error {
 }
 
 func getFirewall(cmd *cobra.Command, args []string) error {
-	response, err := client.GetFirewall(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.GetFirewall(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -594,6 +650,10 @@ func getFirewall(cmd *cobra.Command, args []string) error {
 }
 
 func setFirewall(cmd *cobra.Command, args []string) error {
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
 	enable, _ := cmd.Flags().GetBool("enable")
 	disable, _ := cmd.Flags().GetBool("disable")
 	if enable && disable {
@@ -629,7 +689,7 @@ func setFirewall(cmd *cobra.Command, args []string) error {
 		return errors.New("at least one firewall option must be provided")
 	}
 
-	response, err := client.UpdateFirewall(cmd.Context(), args[0], request)
+	response, err := client.UpdateFirewall(cmd.Context(), instanceID, request)
 	if err != nil {
 		return err
 	}
@@ -641,6 +701,10 @@ func setFirewall(cmd *cobra.Command, args []string) error {
 }
 
 func addFirewallRule(cmd *cobra.Command, args []string) error {
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
 	enable, _ := cmd.Flags().GetBool("enable")
 	disable, _ := cmd.Flags().GetBool("disable")
 	if enable && disable {
@@ -674,7 +738,7 @@ func addFirewallRule(cmd *cobra.Command, args []string) error {
 		request.Enable = &value
 	}
 
-	response, err := client.AddFirewallRule(cmd.Context(), args[0], request)
+	response, err := client.AddFirewallRule(cmd.Context(), instanceID, request)
 	if err != nil {
 		return err
 	}
@@ -686,12 +750,16 @@ func addFirewallRule(cmd *cobra.Command, args []string) error {
 }
 
 func getFirewallRule(cmd *cobra.Command, args []string) error {
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
 	pos, err := parseNonNegativeInt(args[1], "pos")
 	if err != nil {
 		return err
 	}
 
-	response, err := client.GetFirewallRule(cmd.Context(), args[0], pos)
+	response, err := client.GetFirewallRule(cmd.Context(), instanceID, pos)
 	if err != nil {
 		return err
 	}
@@ -714,12 +782,16 @@ func getFirewallRule(cmd *cobra.Command, args []string) error {
 }
 
 func deleteFirewallRule(cmd *cobra.Command, args []string) error {
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
 	pos, err := parseNonNegativeInt(args[1], "pos")
 	if err != nil {
 		return err
 	}
 
-	response, err := client.DeleteFirewallRule(cmd.Context(), args[0], pos)
+	response, err := client.DeleteFirewallRule(cmd.Context(), instanceID, pos)
 	if err != nil {
 		return err
 	}
@@ -731,7 +803,11 @@ func deleteFirewallRule(cmd *cobra.Command, args []string) error {
 }
 
 func listInstanceIPs(cmd *cobra.Command, args []string) error {
-	ips, raw, err := client.ListInstanceIPs(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	ips, raw, err := client.ListInstanceIPs(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -769,7 +845,11 @@ func listInstanceIPs(cmd *cobra.Command, args []string) error {
 }
 
 func assignInstanceIP(cmd *cobra.Command, args []string) error {
-	response, err := client.AssignInstanceIP(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.AssignInstanceIP(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -781,7 +861,11 @@ func assignInstanceIP(cmd *cobra.Command, args []string) error {
 }
 
 func releaseInstanceIP(cmd *cobra.Command, args []string) error {
-	response, err := client.ReleaseInstanceIP(cmd.Context(), args[0], args[1])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.ReleaseInstanceIP(cmd.Context(), instanceID, args[1])
 	if err != nil {
 		return err
 	}
@@ -793,7 +877,11 @@ func releaseInstanceIP(cmd *cobra.Command, args []string) error {
 }
 
 func getBackupSchedule(cmd *cobra.Command, args []string) error {
-	response, err := client.GetBackupSchedule(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.GetBackupSchedule(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -805,6 +893,10 @@ func getBackupSchedule(cmd *cobra.Command, args []string) error {
 }
 
 func setBackupSchedule(cmd *cobra.Command, args []string) error {
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
 	frequency, _ := cmd.Flags().GetString("frequency")
 	hourUTC, _ := cmd.Flags().GetInt("hourUTC")
 	dayOfWeek, _ := cmd.Flags().GetInt("dayOfWeek")
@@ -846,7 +938,7 @@ func setBackupSchedule(cmd *cobra.Command, args []string) error {
 		request.DayOfMonth = &dayOfMonth
 	}
 
-	response, err := client.SetBackupSchedule(cmd.Context(), args[0], request)
+	response, err := client.SetBackupSchedule(cmd.Context(), instanceID, request)
 	if err != nil {
 		return err
 	}
@@ -858,7 +950,11 @@ func setBackupSchedule(cmd *cobra.Command, args []string) error {
 }
 
 func deleteBackupSchedule(cmd *cobra.Command, args []string) error {
-	response, err := client.DeleteBackupSchedule(cmd.Context(), args[0])
+	instanceID, err := resolveInstanceIDByTarget(cmd, args[0])
+	if err != nil {
+		return err
+	}
+	response, err := client.DeleteBackupSchedule(cmd.Context(), instanceID)
 	if err != nil {
 		return err
 	}
@@ -924,7 +1020,7 @@ func resolveInstanceByTarget(cmd *cobra.Command, target string) (*api.VMInstance
 
 	for i := range instances {
 		if instances[i].UUID == target {
-			commandDebugf("resolved ssh target=%q as instance id", target)
+			commandDebugf("resolved instance target=%q as instance id", target)
 			return &instances[i], nil
 		}
 	}
@@ -940,11 +1036,27 @@ func resolveInstanceByTarget(cmd *cobra.Command, target string) (*api.VMInstance
 	case 0:
 		return nil, fmt.Errorf("no instance found matching %q; use `bluelobster-cli instances list` to find the instance ID or exact name", target)
 	case 1:
-		commandDebugf("resolved ssh target=%q as instance name id=%s", target, matches[0].UUID)
+		commandDebugf("resolved instance target=%q as instance name id=%s", target, matches[0].UUID)
 		return matches[0], nil
 	default:
 		return nil, fmt.Errorf("multiple instances share the name %q; use `bluelobster-cli instances list` and retry with the instance ID", target)
 	}
+}
+
+func resolveInstanceIDByTarget(cmd *cobra.Command, target string) (string, error) {
+	instance, err := resolveInstanceByTarget(cmd, target)
+	if err != nil {
+		return "", err
+	}
+	return instance.UUID, nil
+}
+
+func resolveSSHUser(cmd *cobra.Command, flagValue string) string {
+	if cmd != nil && cmd.Flags().Changed("sshUser") {
+		return flagValue
+	}
+
+	return viper.GetString("sshUser")
 }
 
 func normalizeSSHAddress(value string) string {

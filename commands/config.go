@@ -24,8 +24,9 @@ var (
 			apiTokenEnvVarChanged := flags.Changed("apiTokenEnvVar")
 			serviceURLChanged := flags.Changed("serviceUrl")
 			allowInsecureHTTPChanged := flags.Changed("allowInsecureHTTP")
+			sshUserChanged := flags.Changed("sshUser")
 
-			if !apiTokenChanged && !apiTokenEnvVarChanged && !serviceURLChanged && !allowInsecureHTTPChanged {
+			if !apiTokenChanged && !apiTokenEnvVarChanged && !serviceURLChanged && !allowInsecureHTTPChanged && !sshUserChanged {
 				return fmt.Errorf("at least one config flag must be provided")
 			}
 
@@ -43,6 +44,13 @@ var (
 			}
 			if apiTokenEnvVarChanged && apiTokenEnvVar == "" {
 				return fmt.Errorf("api token environment variable name cannot be empty")
+			}
+			sshUser, err := flags.GetString("sshUser")
+			if err != nil {
+				return err
+			}
+			if sshUserChanged && strings.TrimSpace(sshUser) == "" {
+				return fmt.Errorf("ssh user cannot be empty")
 			}
 
 			updates := make(map[string]any)
@@ -90,6 +98,10 @@ var (
 				}
 			}
 
+			if sshUserChanged {
+				updates["sshUser"] = strings.TrimSpace(sshUser)
+			}
+
 			return writeExplicitConfigUpdates(viper.ConfigFileUsed(), updates)
 		},
 		PostRun: func(cmd *cobra.Command, args []string) {
@@ -103,6 +115,7 @@ func init() {
 	configCmd.Flags().String("apiTokenEnvVar", "", "Environment variable containing the API token")
 	configCmd.Flags().String("serviceUrl", "https://api.bluelobster.ai/api/v1", "Service URL")
 	configCmd.Flags().Bool("allowInsecureHTTP", false, "Allow an insecure http service URL")
+	configCmd.Flags().String("sshUser", "", "Default SSH user account for instances ssh")
 	configCmd.MarkFlagsMutuallyExclusive("apiToken", "apiTokenEnvVar")
 	rootCmd.AddCommand(configCmd)
 }
