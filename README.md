@@ -43,6 +43,10 @@ bluelobster-cli config --sshUser ubuntu
 
 ## Configuration Notes
 
+By default, config is stored in `config.yml` under the OS user config directory for `bluelobster-cli`. On Linux this is typically `$XDG_CONFIG_HOME/bluelobster-cli/config.yml`, or `~/.config/bluelobster-cli/config.yml` when `XDG_CONFIG_HOME` is not set.
+
+Use `--configDir` to override the config directory location.
+
 The default API base URL is `https://api.bluelobster.ai/api/v1`.
 
 To use a different API endpoint:

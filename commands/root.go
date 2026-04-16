@@ -11,7 +11,7 @@ import (
 )
 
 var (
-	cfgFile           string
+	configDir         string
 	client            *api.Client
 	allowInsecureHTTP bool
 	jsonOutput        bool
@@ -71,6 +71,8 @@ var (
 )
 
 const defaultAPITokenEnvVar = "BLUELOBSTER_API_TOKEN"
+const defaultConfigDirName = "bluelobster-cli"
+const defaultConfigFileName = "config.yml"
 
 const rootHelpTemplate = `Blue Lobster v1 CLI {{.Root.Version}}
 
@@ -114,7 +116,7 @@ func init() {
 	rootCmd.InitDefaultVersionFlag()
 
 	pflags := rootCmd.PersistentFlags()
-	pflags.StringVar(&cfgFile, "config", "", "config file (default is $HOME/.bluelobster.yml)")
+	pflags.StringVar(&configDir, "configDir", "", "config directory (default is $XDG_CONFIG_HOME/bluelobster-cli)")
 	pflags.String("apiToken", "", "API token")
 	pflags.String("apiTokenEnvVar", "", "Environment variable containing the API token")
 	pflags.BoolVar(&allowInsecureHTTP, "allowInsecureHTTP", false, "Allow an insecure http service URL")
@@ -130,20 +132,17 @@ func init() {
 }
 
 func initConfig() {
-	if cfgFile != "" {
-		viper.SetConfigFile(cfgFile)
-	} else {
-		home, err := os.UserHomeDir()
-		cobra.CheckErr(err)
-		viper.SetConfigFile(filepath.Join(home, ".bluelobster.yml"))
-	}
+	configPath, err := resolveConfigPath(configDir)
+	cobra.CheckErr(err)
+	viper.SetConfigFile(configPath)
 
 	viper.SetDefault("serviceUrl", "https://api.bluelobster.ai/api/v1")
 	viper.SetDefault("allowInsecureHTTP", false)
 	viper.SetDefault("apiTokenEnvVar", defaultAPITokenEnvVar)
 	viper.SetDefault("sshUser", "ubuntu")
+	commandDebugf("config path selected file=%s", viper.ConfigFileUsed())
 
-	err := viper.ReadInConfig()
+	err = viper.ReadInConfig()
 	if err != nil {
 		commandDebugf("config file missing file=%s err=%v", viper.ConfigFileUsed(), err)
 	} else {
@@ -151,6 +150,20 @@ func initConfig() {
 	}
 
 	viper.AutomaticEnv()
+	commandDebugf("automatic environment resolution enabled")
+}
+
+func resolveConfigPath(explicitDir string) (string, error) {
+	if explicitDir != "" {
+		return filepath.Join(explicitDir, defaultConfigFileName), nil
+	}
+
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+
+	return filepath.Join(configDir, defaultConfigDirName, defaultConfigFileName), nil
 }
 
 func resolveAPIToken(cmd *cobra.Command) (string, error) {
