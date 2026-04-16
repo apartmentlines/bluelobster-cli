@@ -1,11 +1,13 @@
 package commands
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -17,7 +19,35 @@ import (
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
 	"github.com/thehunmonkgroup/bluelobster-cli/api"
+	"gopkg.in/yaml.v3"
 )
+
+type launchTemplate struct {
+	Region       *string           `yaml:"region"`
+	InstanceType *string           `yaml:"instanceType"`
+	Username     *string           `yaml:"username"`
+	Name         *string           `yaml:"name"`
+	SSHKey       *string           `yaml:"sshKey"`
+	SSHKeyFile   *string           `yaml:"sshKeyFile"`
+	Password     *string           `yaml:"password"`
+	TemplateName *string           `yaml:"templateName"`
+	ISOURL       *string           `yaml:"isoURL"`
+	Metadata     map[string]string `yaml:"metadata"`
+}
+
+type launchOptions struct {
+	region       string
+	instanceType string
+	username     string
+	name         string
+	sshKey       string
+	sshKeyFile   string
+	password     string
+	templateName string
+	isoURL       string
+	metadata     map[string]string
+	templatePath string
+}
 
 var (
 	instancesCmd = &cobra.Command{
@@ -82,12 +112,10 @@ func init() {
 	instancesLaunchCmd.Flags().String("sshKey", "", "SSH public key content")
 	instancesLaunchCmd.Flags().String("sshKeyFile", "", "Path to an SSH public key file")
 	instancesLaunchCmd.Flags().String("password", "", "Password for the instance")
+	instancesLaunchCmd.Flags().String("template", "", "Launch template name from the template directory")
 	instancesLaunchCmd.Flags().String("templateName", "", "Template name")
 	instancesLaunchCmd.Flags().String("isoURL", "", "URL to an ISO image")
 	instancesLaunchCmd.Flags().StringArray("metadata", nil, "Metadata in key=value form")
-	_ = instancesLaunchCmd.MarkFlagRequired("region")
-	_ = instancesLaunchCmd.MarkFlagRequired("instanceType")
-	_ = instancesLaunchCmd.MarkFlagRequired("username")
 
 	instancesBackupsRestoreCmd.Flags().String("backupVolid", "", "Backup volume ID to restore from")
 	_ = instancesBackupsRestoreCmd.MarkFlagRequired("backupVolid")
@@ -295,32 +323,39 @@ func listTemplates(cmd *cobra.Command, args []string) error {
 }
 
 func launchInstance(cmd *cobra.Command, args []string) error {
-	flags := cmd.Flags()
-	metadata, err := parseMetadataFlags(flags)
+	options, err := resolveLaunchOptions(cmd)
 	if err != nil {
 		return err
 	}
-	sshKey, err := resolveSSHKey(flags)
+	if strings.TrimSpace(options.region) == "" {
+		return errors.New("region is required")
+	}
+	if strings.TrimSpace(options.instanceType) == "" {
+		return errors.New("instanceType is required")
+	}
+	if strings.TrimSpace(options.username) == "" {
+		return errors.New("username is required")
+	}
+
+	sshKey, err := resolveSSHKeyValues(options.sshKey, options.sshKeyFile)
 	if err != nil {
 		return err
 	}
-	templateName, _ := flags.GetString("templateName")
-	isoURL, _ := flags.GetString("isoURL")
-	if templateName != "" && isoURL != "" {
+	if options.templateName != "" && options.isoURL != "" {
 		return errors.New("--templateName and --isoURL are mutually exclusive")
 	}
 
 	request := api.LaunchInstanceRequest{}
-	request.Region, _ = flags.GetString("region")
-	request.InstanceType, _ = flags.GetString("instanceType")
-	request.Username, _ = flags.GetString("username")
-	request.Name, _ = flags.GetString("name")
-	request.Password, _ = flags.GetString("password")
-	request.TemplateName = templateName
-	request.ISOURL = isoURL
+	request.Region = options.region
+	request.InstanceType = options.instanceType
+	request.Username = options.username
+	request.Name = options.name
+	request.Password = options.password
+	request.TemplateName = options.templateName
+	request.ISOURL = options.isoURL
 	request.SSHKey = sshKey
-	if len(metadata) > 0 {
-		request.Metadata = metadata
+	if len(options.metadata) > 0 {
+		request.Metadata = options.metadata
 	}
 
 	response, err := client.LaunchInstance(cmd.Context(), request)
@@ -985,26 +1020,250 @@ func parseMetadataFlags(flags *pflag.FlagSet) (map[string]string, error) {
 	return metadata, nil
 }
 
-func resolveSSHKey(flags *pflag.FlagSet) (string, error) {
-	sshKey, err := flags.GetString("sshKey")
+func resolveLaunchOptions(cmd *cobra.Command) (launchOptions, error) {
+	flags := cmd.Flags()
+
+	options := launchOptions{}
+	templateName, err := flags.GetString("template")
 	if err != nil {
-		return "", err
+		return launchOptions{}, err
 	}
-	sshKeyFile, err := flags.GetString("sshKeyFile")
+	if templateName != "" {
+		template, templatePath, err := loadLaunchTemplate(templateName)
+		if err != nil {
+			return launchOptions{}, err
+		}
+		options.templatePath = templatePath
+		if err := applyLaunchTemplate(&options, template, filepath.Dir(templatePath)); err != nil {
+			return launchOptions{}, err
+		}
+	}
+
+	if err := applyLaunchFlagOverrides(flags, &options); err != nil {
+		return launchOptions{}, err
+	}
+
+	return options, nil
+}
+
+func loadLaunchTemplate(name string) (launchTemplate, string, error) {
+	resolvedName, err := validateTemplateName(name)
 	if err != nil {
-		return "", err
+		return launchTemplate{}, "", err
 	}
+
+	dir, err := resolveTemplateDir(templateDir)
+	if err != nil {
+		return launchTemplate{}, "", err
+	}
+
+	templatePath := filepath.Join(dir, resolvedName+".yml")
+	raw, err := os.ReadFile(templatePath)
+	if err != nil {
+		return launchTemplate{}, "", err
+	}
+
+	var template launchTemplate
+	decoder := yaml.NewDecoder(bytes.NewReader(raw))
+	decoder.KnownFields(true)
+	if err := decoder.Decode(&template); err != nil {
+		return launchTemplate{}, "", fmt.Errorf("invalid launch template %q: %w", resolvedName, err)
+	}
+
+	return template, templatePath, nil
+}
+
+func validateTemplateName(name string) (string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return "", errors.New("template name cannot be empty")
+	}
+	if strings.ContainsAny(name, `/\`) {
+		return "", errors.New("template name must not include path separators")
+	}
+	if filepath.Ext(name) != "" {
+		return "", errors.New("template name must not include a file extension")
+	}
+
+	return name, nil
+}
+
+func applyLaunchTemplate(options *launchOptions, template launchTemplate, templateDir string) error {
+	if template.Region != nil {
+		options.region = *template.Region
+	}
+	if template.InstanceType != nil {
+		options.instanceType = *template.InstanceType
+	}
+	if template.Username != nil {
+		options.username = *template.Username
+	}
+	if template.Name != nil {
+		options.name = *template.Name
+	}
+	if template.SSHKey != nil {
+		options.sshKey = *template.SSHKey
+	}
+	if template.SSHKeyFile != nil {
+		resolvedPath, err := resolveTemplateRelativePath(templateDir, *template.SSHKeyFile)
+		if err != nil {
+			return err
+		}
+		options.sshKeyFile = resolvedPath
+	}
+	if template.Password != nil {
+		options.password = *template.Password
+	}
+	if template.TemplateName != nil {
+		options.templateName = *template.TemplateName
+	}
+	if template.ISOURL != nil {
+		options.isoURL = *template.ISOURL
+	}
+	if template.Metadata != nil {
+		options.metadata = mapsClone(template.Metadata)
+	}
+
+	return nil
+}
+
+func applyLaunchFlagOverrides(flags *pflag.FlagSet, options *launchOptions) error {
+	if flags.Changed("region") {
+		value, err := flags.GetString("region")
+		if err != nil {
+			return err
+		}
+		options.region = value
+	}
+	if flags.Changed("instanceType") {
+		value, err := flags.GetString("instanceType")
+		if err != nil {
+			return err
+		}
+		options.instanceType = value
+	}
+	if flags.Changed("username") {
+		value, err := flags.GetString("username")
+		if err != nil {
+			return err
+		}
+		options.username = value
+	}
+	if flags.Changed("name") {
+		value, err := flags.GetString("name")
+		if err != nil {
+			return err
+		}
+		options.name = value
+	}
+	if flags.Changed("sshKey") {
+		value, err := flags.GetString("sshKey")
+		if err != nil {
+			return err
+		}
+		options.sshKey = value
+	}
+	if flags.Changed("sshKeyFile") {
+		value, err := flags.GetString("sshKeyFile")
+		if err != nil {
+			return err
+		}
+		options.sshKeyFile = value
+	}
+	if flags.Changed("password") {
+		value, err := flags.GetString("password")
+		if err != nil {
+			return err
+		}
+		options.password = value
+	}
+	if flags.Changed("templateName") {
+		value, err := flags.GetString("templateName")
+		if err != nil {
+			return err
+		}
+		options.templateName = value
+	}
+	if flags.Changed("isoURL") {
+		value, err := flags.GetString("isoURL")
+		if err != nil {
+			return err
+		}
+		options.isoURL = value
+	}
+	if flags.Changed("metadata") {
+		metadata, err := parseMetadataFlags(flags)
+		if err != nil {
+			return err
+		}
+		options.metadata = metadata
+	}
+
+	return nil
+}
+
+func resolveSSHKeyValues(sshKey string, sshKeyFile string) (string, error) {
 	if sshKey != "" && sshKeyFile != "" {
 		return "", errors.New("--sshKey and --sshKeyFile are mutually exclusive")
 	}
 	if sshKeyFile != "" {
-		data, err := os.ReadFile(sshKeyFile)
+		resolvedPath, err := expandPath(sshKeyFile)
+		if err != nil {
+			return "", err
+		}
+		data, err := os.ReadFile(resolvedPath)
 		if err != nil {
 			return "", err
 		}
 		return strings.TrimSpace(string(data)), nil
 	}
 	return strings.TrimSpace(sshKey), nil
+}
+
+func resolveTemplateRelativePath(templateDir string, value string) (string, error) {
+	value, err := expandPath(value)
+	if err != nil {
+		return "", err
+	}
+	if value == "" || filepath.IsAbs(value) {
+		return value, nil
+	}
+
+	return filepath.Join(templateDir, value), nil
+}
+
+func expandPath(value string) (string, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return "", nil
+	}
+
+	if value == "~" || strings.HasPrefix(value, "~/") {
+		homeDir, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		if value == "~" {
+			value = homeDir
+		} else {
+			value = filepath.Join(homeDir, value[2:])
+		}
+	}
+
+	return os.ExpandEnv(value), nil
+}
+
+func mapsClone(values map[string]string) map[string]string {
+	if values == nil {
+		return nil
+	}
+
+	cloned := make(map[string]string, len(values))
+	for key, value := range values {
+		cloned[key] = value
+	}
+
+	return cloned
 }
 
 func resolveInstanceByTarget(cmd *cobra.Command, target string) (*api.VMInstance, error) {

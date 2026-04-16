@@ -47,6 +47,10 @@ By default, config is stored in `config.yml` under the OS user config directory 
 
 Use `--configDir` to override the config directory location.
 
+Launch templates live under the OS user config directory in `templates/`. On Linux this is typically `$XDG_CONFIG_HOME/bluelobster-cli/templates`, or `~/.config/bluelobster-cli/templates` when `XDG_CONFIG_HOME` is not set.
+
+Use `--templateDir` to override the template directory location.
+
 The default API base URL is `https://api.bluelobster.ai/api/v1`.
 
 To use a different API endpoint:
@@ -98,6 +102,35 @@ bluelobster-cli instances launch \
   --metadata project=demo \
   --wait
 ```
+
+Local launch template:
+
+```yaml
+region: igl
+instanceType: v1_gpu_1x_a5000
+username: ubuntu
+sshKeyFile: ../keys/id_ed25519.pub
+templateName: UBUNTU-22-04-NV
+metadata:
+  project: demo
+  owner: platform
+```
+
+If that file is stored as `~/.config/bluelobster-cli/templates/gpu-dev.yml`, launch with:
+
+```sh
+bluelobster-cli instances launch --template gpu-dev --wait
+```
+
+Explicit launch flags override values loaded from the local template:
+
+```sh
+bluelobster-cli instances launch --template gpu-dev --name my-gpu-instance --metadata project=override
+```
+
+`--template` loads a local CLI template file. `--templateName` is still the Blue Lobster API field for selecting a VM template.
+
+`sshKeyFile` supports `~` and environment variables such as `${HOME}` in both CLI flags and local template files.
 
 ## Modify or Access an Instance
 
