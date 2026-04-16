@@ -16,6 +16,8 @@ Build locally with Go 1.23+:
 go build
 ```
 
+Or grab one of the binaries from an official release.
+
 ## Quick Start
 
 If `BLUELOBSTER_API_TOKEN` is set, the CLI uses it automatically by default:
