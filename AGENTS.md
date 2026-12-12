@@ -1,5 +1,7 @@
 # Repository Guidelines
 
+Before starting work in this repository, you must load and review `~/git/repository-agent-instructions/AGENTS.md` in full and follow its instructions.
+
 ## Project Structure & Module Organization
 `main.go` is the CLI entrypoint. Command handlers live in `commands/`, grouped by feature area such as `instances`, `backups`, `ip_addresses`, `firewall`, and config/debug commands. API transport and response types live in `api/`. Debug redaction helpers are isolated in `debugutil/`. There is no separate `internal/` or `testdata/` tree yet, so keep new packages small and purpose-specific.
 
